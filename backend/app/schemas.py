@@ -54,6 +54,7 @@ class InstallmentOut(BaseModel):
     cutoff_date: date
     billing_month: date
     due_date: date
+    adjusted_manually: bool
 
 
 class PurchaseOut(BaseModel):
@@ -88,6 +89,7 @@ class InstallmentRowOut(BaseModel):
     cutoff_date: date
     billing_month: date
     due_date: date
+    adjusted_manually: bool
 
 
 class CardSummary(BaseModel):
@@ -117,3 +119,33 @@ class PendingReport(BaseModel):
     months: list[PendingMonth]
     card_totals: list[PendingCell]
     grand_total: Decimal
+
+class CardUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1)
+    credit_limit: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    cutoff_day: int | None = Field(default=None, ge=1, le=31)
+    payment_day: int | None = Field(default=None, ge=1, le=31)
+    utilization_basis: Literal["principal", "total"] | None = None
+    default_tea: Decimal | None = Field(default=None, ge=0)
+    status: Literal["active", "closed"] | None = None
+
+
+class PurchaseUpdate(BaseModel):
+    card_id: int | None = None
+    purchase_date: date | None = None
+    category: str | None = Field(default=None, min_length=1)
+    description: str | None = Field(default=None, min_length=1)
+    amount: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
+    installment_count: int | None = Field(default=None, ge=1, le=60)
+    tea: Decimal | None = Field(default=None, ge=0)
+
+
+class InstallmentUpdate(BaseModel):
+    principal: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
+    interest: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+
+    @model_validator(mode="after")
+    def at_least_one(self):
+        if self.principal is None and self.interest is None:
+            raise ValueError("send principal, interest or both")
+        return self

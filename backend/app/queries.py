@@ -55,6 +55,7 @@ def installment_rows(user_id: int) -> Select:
             Installment.cutoff_date.label("cutoff_date"),
             Installment.billing_month.label("billing_month"),
             Installment.due_date.label("due_date"),
+            Installment.adjusted_manually.label("adjusted_manually"),
         )
         .select_from(Installment)
         .join(Purchase, Purchase.id == Installment.purchase_id)

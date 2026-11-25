@@ -115,6 +115,7 @@ class Installment(Base):
     cutoff_date: Mapped[date] = mapped_column(Date)
     billing_month: Mapped[date] = mapped_column(Date)
     due_date: Mapped[date] = mapped_column(Date)
+    adjusted_manually: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class Payment(Base):

@@ -1,16 +1,45 @@
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.db import get_db
 from app.deps import get_current_user_id
 from app.models import Card, Installment, Purchase
-from app.schemas import PurchaseCreate, PurchaseOut
-from app.services.installments import build_plan
+from app.schemas import PurchaseCreate, PurchaseOut, PurchaseUpdate
+from app.services.purchase_ops import (
+    has_manual_adjustments,
+    has_payments,
+    make_plan,
+    release_payments,
+    resolve_tea,
+    to_installments,
+)
 
 router = APIRouter(prefix="/purchases", tags=["purchases"])
+
+FINANCIAL_FIELDS = {"card_id", "purchase_date", "amount", "installment_count", "tea"}
+
+
+def get_owned_purchase(db: Session, purchase_id: int, user_id: int) -> Purchase:
+    purchase = db.scalar(
+        select(Purchase)
+        .join(Card, Card.id == Purchase.card_id)
+        .where(Purchase.id == purchase_id, Card.user_id == user_id)
+    )
+    if purchase is None:
+        raise HTTPException(status_code=404, detail="Purchase not found")
+    return purchase
+
+
+def get_active_card(db: Session, card_id: int, user_id: int) -> Card:
+    card = db.scalar(select(Card).where(Card.id == card_id, Card.user_id == user_id))
+    if card is None:
+        raise HTTPException(status_code=404, detail="Card not found")
+    if card.status != "active":
+        raise HTTPException(status_code=409, detail="Card is closed")
+    return card
 
 
 @router.post("", response_model=PurchaseOut, status_code=201)
@@ -19,27 +48,9 @@ def create_purchase(
     db: Session = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
 ):
-    card = db.scalar(select(Card).where(Card.id == data.card_id, Card.user_id == user_id))
-    if card is None:
-        raise HTTPException(status_code=404, detail="Card not found")
-    if card.status != "active":
-        raise HTTPException(status_code=409, detail="Card is closed")
-
-    if data.entry_type == "cashback" or (data.tea is None and data.installment_count == 1):
-        tea = Decimal("0")
-    elif data.tea is None:
-        tea = card.default_tea
-    else:
-        tea = data.tea
-
-    plan = build_plan(
-        purchase_date=data.purchase_date,
-        amount=data.amount,
-        count=data.installment_count,
-        tea=tea,
-        cutoff_day=card.cutoff_day,
-        payment_day=card.payment_day,
-    )
+    card = get_active_card(db, data.card_id, user_id)
+    tea = resolve_tea(data.entry_type, data.tea, data.installment_count, card)
+    plan = make_plan(data.purchase_date, data.amount, data.installment_count, tea, card)
 
     purchase = Purchase(
         card_id=card.id,
@@ -51,22 +62,13 @@ def create_purchase(
         tea=tea,
         entry_type=data.entry_type,
     )
-    purchase.installments = [
-        Installment(
-            number=p.number,
-            principal=p.principal,
-            interest=p.interest,
-            cutoff_date=p.cutoff_date,
-            billing_month=p.billing_month,
-            due_date=p.due_date,
-        )
-        for p in plan
-    ]
+    purchase.installments = to_installments(plan)
 
     db.add(purchase)
     db.commit()
     db.refresh(purchase)
     return purchase
+
 
 @router.get("", response_model=list[PurchaseOut])
 def list_purchases(
@@ -107,4 +109,124 @@ def get_purchase(
     )
     if purchase is None:
         raise HTTPException(status_code=404, detail="Purchase not found")
+    return purchase
+
+
+@router.patch("/{purchase_id}", response_model=PurchaseOut)
+def update_purchase(
+    purchase_id: int,
+    data: PurchaseUpdate,
+    force: bool = False,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+):
+    purchase = get_owned_purchase(db, purchase_id, user_id)
+    if purchase.deleted_at is not None:
+        raise HTTPException(status_code=409, detail="Purchase is annulled; restore it first")
+
+    changes = data.model_dump(exclude_unset=True)
+    tea_given = "tea" in changes
+    changes = {k: v for k, v in changes.items() if v is not None or k == "tea"}
+    if not changes:
+        raise HTTPException(status_code=422, detail="Nothing to update")
+
+    regenerate = bool(FINANCIAL_FIELDS & changes.keys())
+
+    if regenerate:
+        if has_payments(db, purchase.id):
+            raise HTTPException(
+                status_code=409,
+                detail="This purchase has payments applied. Undo them before changing "
+                "amount, date, installments, TEA or card.",
+            )
+        if not force and has_manual_adjustments(db, purchase.id):
+            raise HTTPException(
+                status_code=409,
+                detail="Some installments were adjusted manually and would be "
+                "regenerated. Use force=true to overwrite them.",
+            )
+
+        card = (
+            get_active_card(db, changes["card_id"], user_id)
+            if "card_id" in changes
+            else db.get(Card, purchase.card_id)
+        )
+        amount = changes.get("amount", purchase.amount)
+        count = changes.get("installment_count", purchase.installment_count)
+        purchase_date = changes.get("purchase_date", purchase.purchase_date)
+
+        if purchase.entry_type == "purchase" and amount <= 0:
+            raise HTTPException(status_code=422, detail="amount must be positive")
+        if purchase.entry_type == "cashback" and (amount >= 0 or count != 1):
+            raise HTTPException(
+                status_code=422,
+                detail="a cashback needs a negative amount and a single installment",
+            )
+
+        if tea_given:
+            tea_input = changes["tea"]
+        elif purchase.tea > 0 and count > 1:
+            tea_input = purchase.tea
+        else:
+            tea_input = None
+        tea = resolve_tea(purchase.entry_type, tea_input, count, card)
+
+        plan = make_plan(purchase_date, amount, count, tea, card)
+
+        db.execute(delete(Installment).where(Installment.purchase_id == purchase.id))
+        purchase.card_id = card.id
+        purchase.purchase_date = purchase_date
+        purchase.amount = amount
+        purchase.installment_count = count
+        purchase.tea = tea
+        new_installments = to_installments(plan)
+        for installment in new_installments:
+            installment.purchase_id = purchase.id
+        db.add_all(new_installments)
+
+    for field in ("category", "description"):
+        if field in changes:
+            setattr(purchase, field, changes[field])
+
+    db.commit()
+    db.refresh(purchase)
+    return purchase
+
+
+@router.delete("/{purchase_id}", status_code=204)
+def annul_purchase(
+    purchase_id: int,
+    force: bool = False,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+):
+    purchase = get_owned_purchase(db, purchase_id, user_id)
+    if purchase.deleted_at is not None:
+        raise HTTPException(status_code=409, detail="Purchase is already annulled")
+
+    if has_payments(db, purchase.id):
+        if not force:
+            raise HTTPException(
+                status_code=409,
+                detail="This purchase has payments applied to its installments. "
+                "Use force=true to release them (that money becomes excess) and annul it.",
+            )
+        release_payments(db, purchase.id)
+
+    purchase.deleted_at = func.now()
+    db.commit()
+
+
+@router.post("/{purchase_id}/restore", response_model=PurchaseOut)
+def restore_purchase(
+    purchase_id: int,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+):
+    purchase = get_owned_purchase(db, purchase_id, user_id)
+    if purchase.deleted_at is None:
+        raise HTTPException(status_code=409, detail="Purchase is not annulled")
+    purchase.deleted_at = None
+    db.commit()
+    db.refresh(purchase)
     return purchase
