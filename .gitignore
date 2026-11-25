@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Editor y sistema
+.vscode/
+.idea/
+Thumbs.db
