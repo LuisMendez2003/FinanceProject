@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -68,4 +68,52 @@ class PurchaseOut(BaseModel):
     installment_count: int
     tea: Decimal
     entry_type: str
+    deleted_at: datetime | None = None
     installments: list[InstallmentOut]
+
+class InstallmentRowOut(BaseModel):
+    id: int
+    purchase_id: int
+    description: str
+    installment_count: int
+    card_id: int
+    card_name: str
+    number: int
+    principal: Decimal
+    interest: Decimal
+    total: Decimal
+    paid_amount: Decimal
+    pending_amount: Decimal
+    status: Literal["pending", "partial", "paid"]
+    cutoff_date: date
+    billing_month: date
+    due_date: date
+
+
+class CardSummary(BaseModel):
+    id: int
+    name: str
+    status: str
+    credit_limit: Decimal
+    used: Decimal
+    available: Decimal
+    usage_pct: Decimal | None
+    over_recommended: bool
+
+
+class PendingCell(BaseModel):
+    card_id: int
+    card_name: str
+    amount: Decimal
+
+
+class PendingMonth(BaseModel):
+    billing_month: date
+    cards: list[PendingCell]
+    total: Decimal
+
+
+class PendingReport(BaseModel):
+    months: list[PendingMonth]
+    card_totals: list[PendingCell]
+    grand_total: Decimal
