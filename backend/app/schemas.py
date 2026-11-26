@@ -2,8 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 class CardCreate(BaseModel):
     name: str = Field(min_length=1)
@@ -149,3 +148,62 @@ class InstallmentUpdate(BaseModel):
         if self.principal is None and self.interest is None:
             raise ValueError("send principal, interest or both")
         return self
+
+
+class AllocationIn(BaseModel):
+    installment_id: int
+    amount: Decimal = Field(max_digits=12, decimal_places=2)
+
+    @field_validator("amount")
+    @classmethod
+    def not_zero(cls, value: Decimal) -> Decimal:
+        if value == 0:
+            raise ValueError("amount cannot be zero")
+        return value
+
+
+class PaymentCreate(BaseModel):
+    card_id: int
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    paid_on: date
+    note: str | None = None
+    allocations: list[AllocationIn] = []
+    use_excess: bool = False
+
+
+class AllocateRequest(BaseModel):
+    allocations: list[AllocationIn] = Field(min_length=1)
+    use_excess: bool = False
+
+
+class PayInstallments(BaseModel):
+    installment_ids: list[int] = Field(min_length=1)
+    paid_on: date | None = None
+    note: str | None = None
+
+
+class PayMonth(BaseModel):
+    card_id: int
+    billing_month: date
+    paid_on: date | None = None
+    note: str | None = None
+
+
+class AllocationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    payment_id: int
+    installment_id: int
+    amount: Decimal
+
+
+class PaymentOut(BaseModel):
+    id: int
+    card_id: int
+    amount: Decimal
+    paid_on: date
+    note: str | None
+    allocated: Decimal
+    excess: Decimal
+    allocations: list[AllocationOut]

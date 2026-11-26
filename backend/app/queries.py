@@ -29,13 +29,11 @@ def installment_rows(user_id: int) -> Select:
     # Tarjeta con base 'principal' (tu IO): cuenta el capital pendiente.
     # Se asume que un pago cubre primero el interés y después el capital.
     utilized_amount = case(
-        (
-            Card.utilization_basis == "principal",
-            func.least(Installment.principal, pending_amount),
-        ),
-        else_=pending_amount,
+        (Card.utilization_basis == "total", pending_amount),
+        (pending_amount <= 0, pending_amount),
+        else_=func.least(Installment.principal, pending_amount),
     )
-
+    
     return (
         select(
             Installment.id.label("id"),
