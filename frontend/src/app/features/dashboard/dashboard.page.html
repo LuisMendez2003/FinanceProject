@@ -1,0 +1,57 @@
+<h1>Resumen</h1>
+
+@if (loading()) {
+  <p class="muted">Cargando…</p>
+} @else if (error()) {
+  <p class="error">{{ error() }}</p>
+} @else {
+  @if (pending(); as p) {
+    <section class="total">
+      <span class="label">Total por pagar</span>
+      <span class="amount">{{ p.grand_total | money }}</span>
+    </section>
+  }
+
+  <section class="cards">
+    @for (card of visibleCards(); track card.id) {
+      <article class="card" [class.warn]="card.over_recommended">
+        <header>
+          <h2>{{ card.name }}</h2>
+          @if (card.status === 'closed') {
+            <span class="chip">Cerrada</span>
+          }
+        </header>
+        <p class="big">{{ card.used | money }}</p>
+        <p class="muted">de {{ card.credit_limit | money }} · disponible {{ card.available | money }}</p>
+        @if (card.usage_pct !== null) {
+          <div class="bar"><div class="fill" [style.width.%]="barWidth(card)"></div></div>
+          <p class="muted">
+            {{ card.usage_pct }}% de uso
+            @if (card.over_recommended) {
+              <span class="alert">· supera el 30% recomendado</span>
+            }
+          </p>
+        }
+      </article>
+    }
+  </section>
+
+  @if (pending(); as p) {
+    <h2 class="section-title">Pagos pendientes por mes</h2>
+    <section class="months">
+      @for (month of p.months; track month.billing_month) {
+        <article class="month">
+          <div>
+            <div class="date">{{ dayLabel(month.billing_month) }}</div>
+            <div class="chips">
+              @for (cell of month.cards; track cell.card_id) {
+                <span class="chip">{{ cell.card_name }} · {{ cell.amount | money }}</span>
+              }
+            </div>
+          </div>
+          <div class="sum">{{ month.total | money }}</div>
+        </article>
+      }
+    </section>
+  }
+}
