@@ -1,17 +1,34 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app.config import settings
 from app.db import engine
-from app.routers import cards, installments, payments, purchases, reports
-
+from app.routers import (
+    auth,
+    cards,
+    fixed_expenses,
+    income,
+    installments,
+    payments,
+    purchases,
+    reports,
+)
 
 app = FastAPI(title="Finance API")
 
-app.include_router(cards.router)
-app.include_router(installments.router)
-app.include_router(payments.router)
-app.include_router(purchases.router)
-app.include_router(reports.router)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+for module in (
+    auth, cards, purchases, installments, reports, payments, income, fixed_expenses
+):
+    app.include_router(module.router)
+
 
 @app.get("/health")
 def health():

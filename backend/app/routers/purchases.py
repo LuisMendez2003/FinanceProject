@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.db import get_db
 from app.deps import get_current_user_id
 from app.models import Card, Installment, Purchase
-from app.schemas import PurchaseCreate, PurchaseOut, PurchaseUpdate
+from app.schemas import PurchaseCreate, PurchaseOut, PurchaseUpdate, PurchaseBulkCreate
 from app.services.purchase_ops import (
     has_manual_adjustments,
     has_payments,
@@ -42,16 +42,15 @@ def get_active_card(db: Session, card_id: int, user_id: int) -> Card:
     return card
 
 
-@router.post("", response_model=PurchaseOut, status_code=201)
-def create_purchase(
-    data: PurchaseCreate,
-    db: Session = Depends(get_db),
-    user_id: int = Depends(get_current_user_id),
-):
-    card = get_active_card(db, data.card_id, user_id)
+def build_purchase(
+    db: Session, user_id: int, data: PurchaseCreate, cards: dict[int, Card]
+) -> Purchase:
+    card = cards.get(data.card_id)
+    if card is None:
+        card = get_active_card(db, data.card_id, user_id)
+        cards[card.id] = card
     tea = resolve_tea(data.entry_type, data.tea, data.installment_count, card)
     plan = make_plan(data.purchase_date, data.amount, data.installment_count, tea, card)
-
     purchase = Purchase(
         card_id=card.id,
         purchase_date=data.purchase_date,
@@ -63,11 +62,41 @@ def create_purchase(
         entry_type=data.entry_type,
     )
     purchase.installments = to_installments(plan)
+    return purchase
 
+
+@router.post("", response_model=PurchaseOut, status_code=201)
+def create_purchase(
+    data: PurchaseCreate,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+):
+    purchase = build_purchase(db, user_id, data, {})
     db.add(purchase)
     db.commit()
     db.refresh(purchase)
     return purchase
+
+
+@router.post("/bulk", response_model=list[PurchaseOut], status_code=201)
+def create_purchases_bulk(
+    data: PurchaseBulkCreate,
+    db: Session = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+):
+    """Hasta 200 compras en una sola transacción: o se guardan todas o ninguna."""
+    cards: dict[int, Card] = {}
+    purchases = []
+    for index, item in enumerate(data.items, start=1):
+        try:
+            purchases.append(build_purchase(db, user_id, item, cards))
+        except HTTPException as error:
+            raise HTTPException(error.status_code, f"Item {index}: {error.detail}")
+    db.add_all(purchases)
+    db.commit()
+    for purchase in purchases:
+        db.refresh(purchase)
+    return purchases
 
 
 @router.get("", response_model=list[PurchaseOut])

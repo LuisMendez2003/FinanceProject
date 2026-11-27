@@ -207,3 +207,85 @@ class PaymentOut(BaseModel):
     allocated: Decimal
     excess: Decimal
     allocations: list[AllocationOut]
+
+
+class PurchaseBulkCreate(BaseModel):
+    items: list[PurchaseCreate] = Field(min_length=1, max_length=200)
+
+
+class IncomeYearCreate(BaseModel):
+    year: int = Field(ge=2000, le=2100)
+    base_salary: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
+    bonus: Decimal = Field(default=Decimal("0"), ge=0, max_digits=12, decimal_places=2)
+    pension_rate: Decimal = Field(ge=0, le=1, max_digits=5, decimal_places=4)
+    health_deduction: Decimal = Field(default=Decimal("0"), ge=0, max_digits=12, decimal_places=2)
+
+
+class IncomeUpdate(BaseModel):
+    base_salary: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    bonus: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    pension_rate: Decimal | None = Field(default=None, ge=0, le=1, max_digits=5, decimal_places=4)
+    health_deduction: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    gratification: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    cts: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    other_income: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+
+
+class IncomeOut(BaseModel):
+    id: int
+    month: date
+    base_salary: Decimal
+    bonus: Decimal
+    pension_rate: Decimal
+    health_deduction: Decimal
+    gratification: Decimal
+    cts: Decimal
+    other_income: Decimal
+    gross: Decimal
+    pension: Decimal
+    net: Decimal
+
+
+class FixedExpenseCreate(BaseModel):
+    name: str = Field(min_length=1)
+    kind: Literal["service", "subscription"]
+    estimated_amount: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
+
+
+class FixedExpenseUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1)
+    kind: Literal["service", "subscription"] | None = None
+    estimated_amount: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    active: bool | None = None
+
+
+class FixedExpenseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    kind: str
+    estimated_amount: Decimal
+    active: bool
+
+
+class RecordUpsert(BaseModel):
+    month: date
+    amount: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
+
+
+class FixedSummaryItem(BaseModel):
+    id: int
+    name: str
+    kind: str
+    estimated_amount: Decimal
+    actual_amount: Decimal | None
+    amount: Decimal
+
+
+class FixedSummary(BaseModel):
+    month: date
+    items: list[FixedSummaryItem]
+    total_services: Decimal
+    total_subscriptions: Decimal
+    total: Decimal

@@ -140,3 +140,53 @@ class PaymentAllocation(Base):
     payment_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("payments.id"))
     installment_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("installments.id"))
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+
+class IncomeMonth(Base):
+    __tablename__ = "income_months"
+    __table_args__ = (
+        UniqueConstraint("user_id", "month", name="uq_income_months_user_id_month"),
+        CheckConstraint("EXTRACT(DAY FROM month) = 1", name="month_is_first_day"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"))
+    month: Mapped[date] = mapped_column(Date)
+    base_salary: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    bonus: Mapped[Decimal] = mapped_column(Numeric(12, 2), server_default=text("0"))
+    pension_rate: Mapped[Decimal] = mapped_column(Numeric(5, 4), server_default=text("0"))
+    health_deduction: Mapped[Decimal] = mapped_column(Numeric(12, 2), server_default=text("0"))
+    gratification: Mapped[Decimal] = mapped_column(Numeric(12, 2), server_default=text("0"))
+    cts: Mapped[Decimal] = mapped_column(Numeric(12, 2), server_default=text("0"))
+    other_income: Mapped[Decimal] = mapped_column(Numeric(12, 2), server_default=text("0"))
+
+
+class FixedExpense(Base):
+    __tablename__ = "fixed_expenses"
+    __table_args__ = (
+        CheckConstraint("kind IN ('service', 'subscription')", name="kind_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"))
+    name: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    estimated_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    active: Mapped[bool] = mapped_column(server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class FixedExpenseRecord(Base):
+    __tablename__ = "fixed_expense_records"
+    __table_args__ = (
+        UniqueConstraint(
+            "fixed_expense_id", "month", name="uq_fixed_expense_records_expense_id_month"
+        ),
+        CheckConstraint("amount >= 0", name="amount_non_negative"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    fixed_expense_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("fixed_expenses.id"))
+    month: Mapped[date] = mapped_column(Date)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
