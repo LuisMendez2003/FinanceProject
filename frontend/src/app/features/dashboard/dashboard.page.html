@@ -5,16 +5,21 @@
 } @else if (error()) {
   <p class="error">{{ error() }}</p>
 } @else {
-  @if (pending(); as p) {
+  @if (pending()) {
     <section class="total">
-      <span class="label">Total por pagar</span>
-      <span class="amount">{{ p.grand_total | money }}</span>
+      <span class="label">
+        Total por pagar@if (selectedCardName()) { · {{ selectedCardName() }} }
+      </span>
+      <span class="amount">{{ shownTotal() | money }}</span>
     </section>
   }
 
   <section class="cards">
     @for (card of visibleCards(); track card.id) {
-      <article class="card" [class.warn]="card.over_recommended">
+      <article class="card" role="button" tabindex="0"
+               [class.warn]="card.over_recommended"
+               [class.selected]="selectedCard() === card.id"
+               (click)="selectCard(card.id)" (keydown.enter)="selectCard(card.id)">
         <header>
           <h2>{{ card.name }}</h2>
           @if (card.status === 'closed') {
@@ -35,23 +40,30 @@
       </article>
     }
   </section>
+  <p class="muted hint">Toca una tarjeta para ver solo sus pagos pendientes.</p>
 
-  @if (pending(); as p) {
-    <h2 class="section-title">Pagos pendientes por mes</h2>
-    <section class="months">
-      @for (month of p.months; track month.billing_month) {
-        <article class="month">
-          <div>
-            <div class="date">{{ dayLabel(month.billing_month) }}</div>
-            <div class="chips">
-              @for (cell of month.cards; track cell.card_id) {
-                <span class="chip">{{ cell.card_name }} · {{ cell.amount | money }}</span>
-              }
-            </div>
+  <h2 class="section-title">
+    Pagos pendientes por mes
+    @if (selectedCardName()) {
+      <button class="link" type="button" (click)="selectedCard.set(null)">Ver todas</button>
+    }
+  </h2>
+  <section class="months">
+    @for (month of shownMonths(); track month.billing_month) {
+      <article class="month">
+        <div>
+          <div class="date">{{ monthLabel(month.billing_month) }}</div>
+          <div class="muted">Facturación del mes</div>
+          <div class="chips">
+            @for (cell of month.cards; track cell.card_id) {
+              <span class="chip">{{ cell.card_name }} · {{ cell.amount | money }}</span>
+            }
           </div>
-          <div class="sum">{{ month.total | money }}</div>
-        </article>
-      }
-    </section>
-  }
+        </div>
+        <div class="sum">{{ month.total | money }}</div>
+      </article>
+    } @empty {
+      <p class="muted">Esta tarjeta no tiene pagos pendientes.</p>
+    }
+  </section>
 }

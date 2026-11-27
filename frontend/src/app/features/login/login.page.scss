@@ -18,7 +18,7 @@
   box-sizing: border-box;
 }
 
-h1 { margin: 0; font-size: 28px; font-weight: 600; }
-.subtitle { margin: 4px 0 20px; color: var(--mat-sys-on-surface-variant, #49454f); }
+h1 { margin: 0; font-size: 28px; font-weight: 600; text-align: center; }
+.subtitle { margin: 4px 0 20px; text-align: center; color: var(--mat-sys-on-surface-variant, #49454f); }
 .error { margin: 0 0 8px; color: var(--mat-sys-error, #b3261e); font-size: 14px; }
 button { height: 48px; }

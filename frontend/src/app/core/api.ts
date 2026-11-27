@@ -1,0 +1,80 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API_URL } from './api.config';
+import {
+  Card,
+  FixedItem,
+  FixedSummary,
+  IncomeMonth,
+  InstallmentRow,
+  Payment,
+  Purchase,
+} from './models';
+
+type Query = Record<string, string | number | boolean | null | undefined>;
+
+function toParams(query: Query = {}): HttpParams {
+  let params = new HttpParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== null && value !== undefined && value !== '') params = params.set(key, String(value));
+  }
+  return params;
+}
+
+@Injectable({ providedIn: 'root' })
+export class Api {
+  private readonly http = inject(HttpClient);
+
+  private get<T>(path: string, query?: Query): Promise<T> {
+    return firstValueFrom(this.http.get<T>(`${API_URL}${path}`, { params: toParams(query) }));
+  }
+
+  private send<T>(
+    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    path: string,
+    body?: object,
+    query?: Query,
+  ): Promise<T> {
+    return firstValueFrom(
+      this.http.request<T>(method, `${API_URL}${path}`, { body, params: toParams(query) }),
+    );
+  }
+
+  listCards() { return this.get<Card[]>('/cards'); }
+  createCard(body: object) { return this.send<Card>('POST', '/cards', body); }
+  updateCard(id: number, body: object) { return this.send<Card>('PATCH', `/cards/${id}`, body); }
+
+  listPurchases(query: Query) { return this.get<Purchase[]>('/purchases', query); }
+  createPurchase(body: object) { return this.send<Purchase>('POST', '/purchases', body); }
+  createPurchases(items: object[]) { return this.send<Purchase[]>('POST', '/purchases/bulk', { items }); }
+  annulPurchase(id: number, force: boolean) {
+    return this.send<void>('DELETE', `/purchases/${id}`, undefined, { force });
+  }
+  restorePurchase(id: number) { return this.send<Purchase>('POST', `/purchases/${id}/restore`); }
+  listCategories() { return this.get<string[]>('/purchases/categories'); }
+
+
+  listInstallments(query: Query) { return this.get<InstallmentRow[]>('/installments', query); }
+  updateInstallment(id: number, body: object) {
+    return this.send<InstallmentRow>('PATCH', `/installments/${id}`, body);
+  }
+
+  listPayments() { return this.get<Payment[]>('/payments', { limit: 200 }); }
+  createPayment(body: object) { return this.send<Payment>('POST', '/payments', body); }
+  payInstallments(body: object) { return this.send<Payment>('POST', '/payments/pay-installments', body); }
+  payMonth(body: object) { return this.send<Payment>('POST', '/payments/pay-month', body); }
+  deletePayment(id: number) { return this.send<void>('DELETE', `/payments/${id}`); }
+
+  incomeYear(year: number) { return this.get<IncomeMonth[]>('/income', { year }); }
+  createIncomeYear(body: object) { return this.send<IncomeMonth[]>('POST', '/income/year', body); }
+  updateIncome(id: number, body: object) { return this.send<IncomeMonth>('PATCH', `/income/${id}`, body); }
+
+  fixedSummary(month: string) { return this.get<FixedSummary>('/fixed-expenses/summary', { month }); }
+  createFixed(body: object) { return this.send<FixedItem>('POST', '/fixed-expenses', body); }
+  updateFixed(id: number, body: object) { return this.send<FixedItem>('PATCH', `/fixed-expenses/${id}`, body); }
+  deactivateFixed(id: number) { return this.send<void>('DELETE', `/fixed-expenses/${id}`); }
+  saveFixedRecord(id: number, body: object) {
+    return this.send<FixedItem>('PUT', `/fixed-expenses/${id}/records`, body);
+  }
+}

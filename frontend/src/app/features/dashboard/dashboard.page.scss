@@ -73,3 +73,11 @@ h1 { margin: 8px 0 16px; font-weight: 500; }
   background: var(--mat-sys-secondary-container, #e8def8);
   font-size: 12px;
 }
+
+.card { cursor: pointer; border: 2px solid transparent; transition: border-color 0.15s; }
+.card.selected { border-color: var(--mat-sys-primary, #6750a4); }
+.hint { margin: -16px 0 24px; }
+.link {
+  margin-left: 8px; border: 0; background: none; cursor: pointer;
+  color: var(--mat-sys-primary, #6750a4); font: inherit; font-size: 14px;
+}

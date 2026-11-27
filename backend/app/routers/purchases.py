@@ -4,6 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
+from datetime import date
+from typing import Literal
+
 from app.db import get_db
 from app.deps import get_current_user_id
 from app.models import Card, Installment, Purchase
@@ -100,29 +103,62 @@ def create_purchases_bulk(
 
 
 @router.get("", response_model=list[PurchaseOut])
+@router.get("", response_model=list[PurchaseOut])
 def list_purchases(
     card_id: int | None = None,
+    category: str | None = None,
+    q: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    sort: Literal["date_desc", "date_asc", "amount_desc", "amount_asc"] = "date_desc",
     include_deleted: bool = False,
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
 ):
+    orders = {
+        "date_desc": (Purchase.purchase_date.desc(), Purchase.id.desc()),
+        "date_asc": (Purchase.purchase_date.asc(), Purchase.id.asc()),
+        "amount_desc": (Purchase.amount.desc(), Purchase.id.desc()),
+        "amount_asc": (Purchase.amount.asc(), Purchase.id.asc()),
+    }
     stmt = (
         select(Purchase)
         .join(Card, Card.id == Purchase.card_id)
         .where(Card.user_id == user_id)
         .options(selectinload(Purchase.installments))
-        .order_by(Purchase.purchase_date.desc(), Purchase.id.desc())
+        .order_by(*orders[sort])
         .limit(limit)
         .offset(offset)
     )
     if card_id is not None:
         stmt = stmt.where(Purchase.card_id == card_id)
+    if category:
+        stmt = stmt.where(func.lower(Purchase.category) == category.lower())
+    if q and q.strip():
+        stmt = stmt.where(Purchase.description.icontains(q.strip(), autoescape=True))
+    if date_from is not None:
+        stmt = stmt.where(Purchase.purchase_date >= date_from)
+    if date_to is not None:
+        stmt = stmt.where(Purchase.purchase_date <= date_to)
     if not include_deleted:
         stmt = stmt.where(Purchase.deleted_at.is_(None))
     return db.scalars(stmt).all()
 
+
+@router.get("/categories", response_model=list[str])
+def list_categories(
+    db: Session = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+):
+    return db.scalars(
+        select(Purchase.category)
+        .join(Card, Card.id == Purchase.card_id)
+        .where(Card.user_id == user_id, Purchase.deleted_at.is_(None))
+        .group_by(Purchase.category)
+        .order_by(func.lower(Purchase.category))
+    ).all()
 
 @router.get("/{purchase_id}", response_model=PurchaseOut)
 def get_purchase(

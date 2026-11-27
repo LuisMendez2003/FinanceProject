@@ -12,5 +12,12 @@ import { AuthService } from '../core/auth.service';
 export class Shell {
   readonly auth = inject(AuthService);
   // Se irán sumando secciones aquí a medida que las construyamos.
-  readonly items = [{ path: '/dashboard', label: 'Resumen', icon: 'dashboard' }];
+  readonly items = [
+    { path: '/dashboard', label: 'Resumen', icon: 'dashboard' },
+    { path: '/compras', label: 'Compras', icon: 'shopping_cart' },
+    { path: '/pagos', label: 'Pagos', icon: 'payments' },
+    { path: '/ingresos', label: 'Ingresos', icon: 'trending_up' },
+    { path: '/gastos-fijos', label: 'Fijos', icon: 'receipt_long' },
+    { path: '/tarjetas', label: 'Tarjetas', icon: 'credit_card' },
+  ];
 }

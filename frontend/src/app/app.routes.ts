@@ -14,8 +14,27 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
-        loadComponent: () =>
-          import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+        loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
+      },
+      {
+        path: 'compras',
+        loadComponent: () => import('./features/purchases/purchases.page').then((m) => m.PurchasesPage),
+      },
+      {
+        path: 'pagos',
+        loadComponent: () => import('./features/payments/payments.page').then((m) => m.PaymentsPage),
+      },
+      {
+        path: 'ingresos',
+        loadComponent: () => import('./features/income/income.page').then((m) => m.IncomePage),
+      },
+      {
+        path: 'gastos-fijos',
+        loadComponent: () => import('./features/fixed/fixed.page').then((m) => m.FixedPage),
+      },
+      {
+        path: 'tarjetas',
+        loadComponent: () => import('./features/cards/cards.page').then((m) => m.CardsPage),
       },
     ],
   },
