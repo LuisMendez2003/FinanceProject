@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Card } from '../../core/models';
-import { errorMessage, money2 } from '../../core/util';
+import { errorMessage, money2, todayIso } from '../../core/util';
 import { MoneyPipe } from '../../shared/money.pipe';
 
 interface CardForm {
@@ -91,6 +91,18 @@ const blank = (): CardForm => ({
       }
     </section>
 
+    <h2>Exportar datos</h2>
+    <section class="panel">
+      <p class="muted">Descarga tu información para respaldarla o abrirla en Excel.</p>
+      <div class="actions" style="margin-top: 12px">
+        <button class="btn" (click)="exportFile('/export/excel', 'xlsx')">Excel completo (.xlsx)</button>
+        <button class="btn tonal" (click)="exportFile('/export/csv/compras', 'csv', 'compras')">Compras (CSV)</button>
+        <button class="btn tonal" (click)="exportFile('/export/csv/cuotas', 'csv', 'cuotas')">Cuotas (CSV)</button>
+        <button class="btn tonal" (click)="exportFile('/export/csv/pagos', 'csv', 'pagos')">Pagos (CSV)</button>
+        <button class="btn tonal" (click)="exportFile('/export/csv/tarjetas', 'csv', 'tarjetas')">Tarjetas (CSV)</button>
+      </div>
+    </section>
+
     <p class="muted note">
       Cambiar el día de corte o de pago no modifica las cuotas ya creadas, solo las compras nuevas.
     </p>
@@ -107,6 +119,14 @@ export class CardsPage {
 
   constructor() {
     void this.load();
+  }
+
+  async exportFile(path: string, ext: string, name = 'finanzas'): Promise<void> {
+    try {
+      await this.api.download(path, `${name}-${todayIso()}.${ext}`);
+    } catch (e) {
+      this.error.set(errorMessage(e));
+    }
   }
 
   async load(): Promise<void> {

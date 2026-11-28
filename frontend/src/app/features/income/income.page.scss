@@ -1,0 +1,23 @@
+/* Alinear importes a la derecha */
+.income th:not(:first-child),
+.income td:not(:first-child) {
+  text-align: right;
+}
+
+/* Inputs numéricos */
+.income input.num {
+  text-align: right;
+}
+
+/* Separar visualmente la columna Neto */
+.income .net-col {
+  //padding-left: 12px;
+  border-left: 1px solid var(--border);
+}
+
+/* Botón Guardar a la derecha */
+.income .actions-col {
+  padding-left: 12px;
+  text-align: right;
+  white-space: nowrap;
+}

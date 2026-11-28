@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { IncomeMonth } from '../../core/models';
@@ -16,20 +16,29 @@ interface Row {
   cts: number;
   other: number;
   saving: boolean;
+  snap: string;
 }
 
-const toRow = (m: IncomeMonth): Row => ({
-  id: m.id,
-  month: m.month,
-  base: toNum(m.base_salary),
-  bonus: toNum(m.bonus),
-  pct: Math.round(toNum(m.pension_rate) * 10000) / 100,
-  eps: toNum(m.health_deduction),
-  grat: toNum(m.gratification),
-  cts: toNum(m.cts),
-  other: toNum(m.other_income),
-  saving: false,
-});
+const snapOf = (r: Row): string =>
+  JSON.stringify([r.base, r.bonus, r.pct, r.eps, r.grat, r.cts, r.other]);
+
+const toRow = (m: IncomeMonth): Row => {
+  const row: Row = {
+    id: m.id,
+    month: m.month,
+    base: toNum(m.base_salary),
+    bonus: toNum(m.bonus),
+    pct: Math.round(toNum(m.pension_rate) * 10000) / 100,
+    eps: toNum(m.health_deduction),
+    grat: toNum(m.gratification),
+    cts: toNum(m.cts),
+    other: toNum(m.other_income),
+    saving: false,
+    snap: '',
+  };
+  row.snap = snapOf(row);
+  return row;
+};
 
 @Component({
   selector: 'app-income-page',
@@ -65,16 +74,23 @@ const toRow = (m: IncomeMonth): Row => ({
       </section>
     } @else {
       <section class="panel table-wrap">
-        <table>
+        <table class="income">
           <thead>
             <tr>
-              <th>Mes</th><th>Sueldo</th><th>Bono</th><th>AFP %</th><th>EPS</th>
-              <th>Gratif.</th><th>CTS</th><th>Otros</th><th>Neto</th><th></th>
+              <th>Mes</th>
+              <th>Sueldo</th>
+              <th>Bono</th>
+              <th>AFP %</th>
+              <th>EPS</th>
+              <th>Gratif.</th>
+              <th>CTS</th>
+              <th>Otros</th>
+              <th class="net-col">Neto</th>
             </tr>
           </thead>
           <tbody>
             @for (r of rows(); track r.id) {
-              <tr>
+              <tr [class.dirty]="isDirty(r)">
                 <td>{{ monthName(r.month) }}</td>
                 <td><input class="num" type="number" step="0.01" [(ngModel)]="r.base" /></td>
                 <td><input class="num" type="number" step="0.01" [(ngModel)]="r.bonus" /></td>
@@ -83,8 +99,12 @@ const toRow = (m: IncomeMonth): Row => ({
                 <td><input class="num" type="number" step="0.01" [(ngModel)]="r.grat" /></td>
                 <td><input class="num" type="number" step="0.01" [(ngModel)]="r.cts" /></td>
                 <td><input class="num" type="number" step="0.01" [(ngModel)]="r.other" /></td>
-                <td class="total">{{ net(r) | money }}</td>
-                <td><button class="btn small" [disabled]="r.saving" (click)="save(r)">Guardar</button></td>
+                <td class="total net-col">{{ net(r) | money }}</td>
+                <td class="actions-col">
+                  <button class="btn small" [disabled]="r.saving || !isDirty(r)" (click)="save(r)">
+                    Guardar
+                  </button>
+                </td>
               </tr>
             }
           </tbody>
@@ -103,6 +123,7 @@ const toRow = (m: IncomeMonth): Row => ({
       </p>
     }
   `,
+  styleUrl: './income.page.scss',
 })
 export class IncomePage {
   private readonly api = inject(Api);
@@ -141,6 +162,19 @@ export class IncomePage {
 
   yearNet(): number {
     return this.rows().reduce((sum, r) => sum + this.net(r), 0);
+  }
+
+  isDirty(r: Row): boolean {
+    return snapOf(r) !== r.snap;
+  }
+
+  hasUnsaved(): boolean {
+    return this.rows().some((r) => this.isDirty(r));
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.hasUnsaved()) event.preventDefault();
   }
 
   async createYear(): Promise<void> {
@@ -183,4 +217,5 @@ export class IncomePage {
       this.error.set(errorMessage(e));
     }
   }
+
 }

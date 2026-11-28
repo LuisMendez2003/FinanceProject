@@ -77,4 +77,20 @@ export class Api {
   saveFixedRecord(id: number, body: object) {
     return this.send<FixedItem>('PUT', `/fixed-expenses/${id}/records`, body);
   }
+
+  updatePurchase(id: number, body: object, force: boolean) {
+    return this.send<Purchase>('PATCH', `/purchases/${id}`, body, { force });
+  }
+
+  async download(path: string, filename: string): Promise<void> {
+    const blob = await firstValueFrom(this.http.get(`${API_URL}${path}`, { responseType: 'blob' }));
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }  
 }

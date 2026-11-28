@@ -4,6 +4,7 @@ import { Api } from '../../core/api';
 import { Card, InstallmentRow, Payment } from '../../core/models';
 import { dayLabel, errorMessage, money2, toNum, todayIso, monthLabel } from '../../core/util';
 import { MoneyPipe } from '../../shared/money.pipe';
+import { ActivatedRoute } from '@angular/router';
 
 interface Group {
   key: string;
@@ -16,14 +17,21 @@ interface Group {
 
 @Component({
   selector: 'app-payments-page',
+  
   imports: [FormsModule, MoneyPipe],
   template: `
     <div class="page-head">
       <h1>Pagos</h1>
-      <select class="plain" [ngModel]="filterCard()" (ngModelChange)="filterCard.set($event)">
-        <option [ngValue]="null">Todas las tarjetas</option>
-        @for (c of cards(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
-      </select>
+      <div class="actions">
+        <select class="plain" [ngModel]="filterCard()" (ngModelChange)="setCard($event)">
+          <option [ngValue]="null">Todas las tarjetas</option>
+          @for (c of cards(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+        </select>
+        <select class="plain" [ngModel]="filterMonth()" (ngModelChange)="setMonth($event)">
+          <option [ngValue]="null">Todos los meses</option>
+          @for (m of months(); track m.value) { <option [ngValue]="m.value">{{ m.label }}</option> }
+        </select>
+      </div>
     </div>
 
     @if (message()) { <p class="ok">{{ message() }}</p> }
@@ -139,6 +147,8 @@ interface Group {
 })
 export class PaymentsPage {
   private readonly api = inject(Api);
+  private readonly route = inject(ActivatedRoute);
+  readonly filterMonth = signal<string | null>(null);  
   readonly dayLabel = dayLabel;
   readonly toNum = toNum;
   readonly monthLabel = monthLabel;
@@ -165,8 +175,17 @@ export class PaymentsPage {
 
   readonly visibleRows = computed(() => {
     const card = this.filterCard();
-    return card === null ? this.rows() : this.rows().filter((r) => r.card_id === card);
+    const month = this.filterMonth();
+    return this.rows().filter(
+      (r) => (card === null || r.card_id === card) && (month === null || r.billing_month === month),
+    );
   });
+
+  readonly months = computed(() =>
+    [...new Set(this.rows().map((r) => r.billing_month))]
+      .sort()
+      .map((value) => ({ value, label: monthLabel(value) })),
+  );
 
   readonly groups = computed(() => {
     const map = new Map<string, Group>();
@@ -195,7 +214,20 @@ export class PaymentsPage {
   readonly totalExcess = computed(() => this.payments().reduce((sum, p) => sum + toNum(p.excess), 0));
 
   constructor() {
+    const params = this.route.snapshot.queryParamMap;
+    if (params.has('card')) this.filterCard.set(Number(params.get('card')));
+    if (params.has('month')) this.filterMonth.set(params.get('month'));
     void this.load();
+  }
+
+  setCard(value: number | null): void {
+    this.filterCard.set(value);
+    this.selected.set(new Set());
+  }
+
+  setMonth(value: string | null): void {
+    this.filterMonth.set(value);
+    this.selected.set(new Set());
   }
 
   async load(): Promise<void> {

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth.guard';
+import { unsavedGuard } from './core/unsaved.guard';
 
 export const routes: Routes = [
   {
@@ -35,6 +36,11 @@ export const routes: Routes = [
       {
         path: 'tarjetas',
         loadComponent: () => import('./features/cards/cards.page').then((m) => m.CardsPage),
+      },
+      {
+        path: 'ingresos',
+        canDeactivate: [unsavedGuard],
+        loadComponent: () => import('./features/income/income.page').then((m) => m.IncomePage),
       },
     ],
   },

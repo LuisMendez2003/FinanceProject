@@ -13,6 +13,7 @@ from app.routers import (
     payments,
     purchases,
     reports,
+    export
 )
 
 app = FastAPI(title="Finance API")
@@ -25,7 +26,7 @@ app.add_middleware(
 )
 
 for module in (
-    auth, cards, purchases, installments, reports, payments, income, fixed_expenses
+    auth, cards, purchases, installments, reports, payments, income, fixed_expenses, export
 ):
     app.include_router(module.router)
 

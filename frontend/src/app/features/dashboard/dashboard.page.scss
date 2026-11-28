@@ -81,3 +81,9 @@ h1 { margin: 8px 0 16px; font-weight: 500; }
   margin-left: 8px; border: 0; background: none; cursor: pointer;
   color: var(--mat-sys-primary, #6750a4); font: inherit; font-size: 14px;
 }
+
+.total { gap: 10px; }
+.total .label { margin-bottom: 2px; }
+.month.clickable { cursor: pointer; }
+.chip-btn { border: 0; cursor: pointer; font-family: inherit; color: inherit; }
+.chip-btn:hover { filter: brightness(0.95); }

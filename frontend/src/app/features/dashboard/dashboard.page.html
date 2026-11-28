@@ -50,13 +50,18 @@
   </h2>
   <section class="months">
     @for (month of shownMonths(); track month.billing_month) {
-      <article class="month">
+      <article class="month clickable" role="button" tabindex="0"
+               (click)="goPay(month.billing_month, selectedCard())"
+               (keydown.enter)="goPay(month.billing_month, selectedCard())">
         <div>
           <div class="date">{{ monthLabel(month.billing_month) }}</div>
-          <div class="muted">Facturación del mes</div>
+          <div class="muted">Facturación del mes · toca para ver el detalle</div>
           <div class="chips">
             @for (cell of month.cards; track cell.card_id) {
-              <span class="chip">{{ cell.card_name }} · {{ cell.amount | money }}</span>
+              <button class="chip chip-btn" type="button"
+                      (click)="goPay(month.billing_month, cell.card_id); $event.stopPropagation()">
+                {{ cell.card_name }} · {{ cell.amount | money }}
+              </button>
             }
           </div>
         </div>

@@ -2,6 +2,35 @@
 
 .shell { display: flex; flex-direction: column; min-height: 100dvh; }
 
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(8px + env(safe-area-inset-top)) 8px 8px 16px;
+  background: var(--mat-sys-surface-container, #f3edf7);
+  border-bottom: 1px solid var(--mat-sys-outline-variant, #cac4d0);
+}
+
+.brand-top { font-size: 18px; font-weight: 600; }
+.tools { display: flex; gap: 4px; }
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant, #49454f);
+  cursor: pointer;
+
+  &:hover { background: var(--mat-sys-surface-variant, #e7e0ec); }
+}
+
 .content {
   flex: 1;
   width: 100%;
@@ -22,16 +51,16 @@
   border-top: 1px solid var(--mat-sys-outline-variant, #cac4d0);
 }
 
-.brand { display: none; }
+.brand, .nav-foot { display: none; }
 
 .nav-item {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 6px 2px;
   flex: 1;
   min-width: 0;
+  padding: 6px 2px;
   border: 0;
   border-radius: 16px;
   background: transparent;
@@ -49,8 +78,8 @@
 
 @media (min-width: 900px) {
   .shell { flex-direction: row; }
-
-  .content { padding: 32px 32px 32px; }
+  .topbar { display: none; }
+  .content { padding: 32px; }
 
   .nav {
     position: sticky;
@@ -66,17 +95,16 @@
     border-right: 1px solid var(--mat-sys-outline-variant, #cac4d0);
   }
 
-  .brand { display: block; padding: 8px 16px 20px; font-size: 20px; font-weight: 600; text-align: center;}
+  .brand { display: block; padding: 8px 16px 20px; font-size: 20px; font-weight: 600; text-align: center; }
+  .nav-foot { display: flex; flex-direction: column; gap: 4px; margin-top: auto; }
 
   .nav-item {
+    flex: none;
     flex-direction: row;
     gap: 12px;
     width: 100%;
     padding: 12px 16px;
     font-size: 14px;
     box-sizing: border-box;
-    flex: none;
   }
-
-  .logout { margin-top: auto; }
 }

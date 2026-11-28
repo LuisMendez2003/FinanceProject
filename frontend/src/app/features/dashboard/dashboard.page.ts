@@ -4,6 +4,7 @@ import { CardSummary, PendingMonth, PendingReport } from '../../core/models';
 import { ReportsApi } from '../../core/reports.api';
 import { monthLabel } from '../../core/util';
 import { MoneyPipe } from '../../shared/money.pipe';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -13,6 +14,7 @@ import { MoneyPipe } from '../../shared/money.pipe';
 })
 export class DashboardPage {
   private readonly api = inject(ReportsApi);
+  private readonly router = inject(Router);
   readonly monthLabel = monthLabel;
 
   readonly cards = signal<CardSummary[]>([]);
@@ -78,4 +80,10 @@ export class DashboardPage {
   barWidth(card: CardSummary): number {
     return Math.min(100, Number(card.usage_pct ?? 0));
   }
+
+  goPay(month: string, card: number | null = null): void {
+    void this.router.navigate(['/pagos'], {
+      queryParams: { month, ...(card !== null ? { card } : {}) },
+    });
+  }  
 }

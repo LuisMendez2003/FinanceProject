@@ -2,6 +2,7 @@ import { Component, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { ThemeService } from '../core/theme.service';
 
 @Component({
   selector: 'app-shell',
@@ -11,13 +12,13 @@ import { AuthService } from '../core/auth.service';
 })
 export class Shell {
   readonly auth = inject(AuthService);
-  // Se irán sumando secciones aquí a medida que las construyamos.
+  readonly theme = inject(ThemeService);
   readonly items = [
     { path: '/dashboard', label: 'Resumen', icon: 'dashboard' },
+    { path: '/tarjetas', label: 'Tarjetas', icon: 'credit_card' },
     { path: '/compras', label: 'Compras', icon: 'shopping_cart' },
     { path: '/pagos', label: 'Pagos', icon: 'payments' },
     { path: '/ingresos', label: 'Ingresos', icon: 'trending_up' },
     { path: '/gastos-fijos', label: 'Fijos', icon: 'receipt_long' },
-    { path: '/tarjetas', label: 'Tarjetas', icon: 'credit_card' },
   ];
 }

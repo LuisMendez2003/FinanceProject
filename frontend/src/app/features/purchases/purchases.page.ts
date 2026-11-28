@@ -122,6 +122,47 @@ interface Draft {
       </section>
     }
 
+    @if (mode() === 'edit' && editing()) {
+      <section class="panel form-grid">
+        <h2 class="full" style="margin: 0">Editar compra</h2>
+        <label class="field">Tarjeta
+          <select [(ngModel)]="editDraft.card_id">
+            @for (c of cards(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+          </select>
+        </label>
+        <label class="field">Fecha
+          <input type="date" [(ngModel)]="editDraft.purchase_date" />
+        </label>
+        <label class="field">Categoría
+          <input list="categories" [(ngModel)]="editDraft.category" />
+        </label>
+        <label class="field full">Descripción
+          <input [(ngModel)]="editDraft.description" />
+        </label>
+        <label class="field">Monto (S/)
+          <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="editDraft.amount" />
+        </label>
+        <label class="field">Cuotas
+          <input type="number" inputmode="numeric" min="1" [(ngModel)]="editDraft.installment_count"
+                 [disabled]="editDraft.cashback" />
+        </label>
+        <label class="field">TEA % (0 = sin interés)
+          <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="editDraft.tea_pct"
+                 [disabled]="editDraft.cashback" />
+        </label>
+        <p class="muted full">
+          Cambiar tarjeta, fecha, monto, cuotas o TEA vuelve a calcular las cuotas: se pierden los ajustes
+          manuales (te avisará) y no se puede si ya hay pagos aplicados (deshazlos primero en Pagos).
+          Categoría y descripción se pueden cambiar siempre.
+        </p>
+        <div class="actions full">
+          <button class="btn" (click)="saveEdit()">Guardar cambios</button>
+          <button class="btn tonal" (click)="cancelEdit()">Cancelar</button>
+        </div>
+      </section>
+    }
+
+
     <section class="filters">
       <input class="plain search" type="search" placeholder="Buscar por descripción…"
              [ngModel]="f().q" (ngModelChange)="patch({ q: $event }, 300)" />
@@ -148,66 +189,69 @@ interface Draft {
       }
     </section>
 
-        @if (hasMore()) {
-      <div class="actions" style="justify-content: center; margin-top: 16px">
-        <button class="btn tonal" (click)="loadMore()">Cargar más</button>
-      </div>
-    }
-
+    
     <section class="list">
-      @for (p of purchases(); track p.id) {
-        <article class="item" [class.dim]="p.deleted_at">
-          <div class="item-main" (click)="toggle(p.id)">
-            <div class="title">
+    @for (p of purchases(); track p.id) {
+      <article class="item" [class.dim]="p.deleted_at">
+      <div class="item-main" (click)="toggle(p.id)">
+      <div class="title">
               {{ p.description }}
               @if (p.installment_count > 1) { <span class="chip">{{ p.installment_count }} cuotas</span> }
               @if (p.entry_type === 'cashback') { <span class="chip">Cashback</span> }
               @if (p.deleted_at) { <span class="chip">Anulada</span> }
             </div>
             <div class="muted">{{ dayLabel(p.purchase_date) }} · {{ p.category }} · {{ cardName(p.card_id) }}</div>
-          </div>
-          <div class="item-side">
+            </div>
+            <div class="item-side">
             <strong>{{ p.amount | money }}</strong>
             <div>
               @if (p.deleted_at) {
                 <button class="btn ghost small" (click)="restore(p)">Restaurar</button>
               } @else {
+                <button class="btn ghost small" (click)="startEditPurchase(p)">Editar</button>
                 <button class="btn ghost small danger" (click)="annul(p)">Anular</button>
-              }
-            </div>
-          </div>
-
+                }
+                </div>
+                </div>
+                
           @if (expanded() === p.id) {
             <div class="sub">
               @for (i of p.installments; track i.id) {
                 <div class="sub-row">
-                  <span>
-                    Cuota {{ i.number }} · vence {{ dayLabel(i.due_date) }}
-                    @if (i.adjusted_manually) { <span class="chip">Ajustada</span> }
-                  </span>
-                  @if (editInst() === i.id) {
+                <span>
+                Cuota {{ i.number }} · vence {{ dayLabel(i.due_date) }}
+                @if (i.adjusted_manually) { <span class="chip">Ajustada</span> }
+                </span>
+                @if (editInst() === i.id) {
                     <span class="actions">
-                      <input class="num" type="number" step="0.01" [(ngModel)]="editPrincipal" placeholder="Capital" />
+                    <input class="num" type="number" step="0.01" [(ngModel)]="editPrincipal" placeholder="Capital" />
                       <input class="num" type="number" step="0.01" [(ngModel)]="editInterest" placeholder="Interés" />
                       <button class="btn small" (click)="saveInst()">Guardar</button>
                       <button class="btn small tonal" (click)="editInst.set(null)">Cancelar</button>
-                    </span>
-                  } @else {
+                      </span>
+                      } @else {
                     <span class="actions">
                       <strong>{{ i.total | money }}</strong>
                       @if (!p.deleted_at) {
                         <button class="btn ghost small" (click)="startEdit(i)">Ajustar</button>
-                      }
-                    </span>
-                  }
+                        }
+                        </span>
+                        }
                 </div>
               }
-            </div>
+              </div>
           }
         </article>
       }
-    </section>
-  `,
+      </section>
+
+
+    @if (hasMore()) {
+      <div class="actions" style="justify-content: center; margin-top: 16px">
+        <button class="btn tonal" (click)="loadMore()">Cargar más</button>
+      </div>
+    }
+      `,
 })
 export class PurchasesPage {
   private readonly api = inject(Api);
@@ -215,7 +259,7 @@ export class PurchasesPage {
 
   readonly cards = signal<Card[]>([]);
   readonly purchases = signal<Purchase[]>([]);
-  readonly mode = signal<'none' | 'single' | 'bulk'>('none');
+  readonly mode = signal<'none' | 'single' | 'bulk' | 'edit'>('none');
   readonly f = signal<Filters>({ ...DEFAULT_FILTERS });
   readonly categories = signal<string[]>([]);
   readonly hasMore = signal(false);
@@ -223,6 +267,7 @@ export class PurchasesPage {
   private timer: ReturnType<typeof setTimeout> | undefined;
   readonly expanded = signal<number | null>(null);
   readonly editInst = signal<number | null>(null);
+  readonly editing = signal<Purchase | null>(null);
   readonly message = signal<string | null>(null);
   readonly error = signal<string | null>(null);
 
@@ -230,6 +275,7 @@ export class PurchasesPage {
   
   single: Draft = this.blank();
   rows: Draft[] = [this.blank()];
+  editDraft: Draft = this.blank();
   editPrincipal: number | null = null;
   editInterest: number | null = null;
 
@@ -415,6 +461,82 @@ export class PurchasesPage {
       this.error.set(errorMessage(e));
     }
   }
+
+
+  startEditPurchase(p: Purchase): void {
+    this.editDraft = {
+      card_id: p.card_id,
+      purchase_date: p.purchase_date,
+      category: p.category,
+      description: p.description,
+      amount: Math.abs(Number(p.amount)),
+      installment_count: p.installment_count,
+      tea_pct: Number(p.tea) > 0 ? Math.round(Number(p.tea) * 10000) / 100 : null,
+      cashback: p.entry_type === 'cashback',
+    };
+    this.editing.set(p);
+    this.mode.set('edit');
+    this.message.set(null);
+    this.error.set(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  cancelEdit(): void {
+    this.editing.set(null);
+    this.mode.set('none');
+  }
+
+  async saveEdit(): Promise<void> {
+    const p = this.editing();
+    if (!p) return;
+    const d = this.editDraft;
+    if (!d.card_id || !d.purchase_date || !d.category.trim() || !d.description.trim() || !d.amount) {
+      this.error.set('Completa tarjeta, fecha, categoría, descripción y monto');
+      return;
+    }
+
+    // Solo se envía lo que cambió, para no recalcular las cuotas sin necesidad.
+    const body: Record<string, unknown> = {};
+    if (d.card_id !== p.card_id) body['card_id'] = d.card_id;
+    if (d.purchase_date !== p.purchase_date) body['purchase_date'] = d.purchase_date;
+    if (d.category.trim() !== p.category) body['category'] = d.category.trim();
+    if (d.description.trim() !== p.description) body['description'] = d.description.trim();
+    const amount = money2(Math.abs(d.amount) * (d.cashback ? -1 : 1));
+    if (Number(amount) !== Number(p.amount)) body['amount'] = amount;
+    if (!d.cashback && d.installment_count !== p.installment_count) {
+      body['installment_count'] = d.installment_count;
+    }
+    const originalTea = Number(p.tea) > 0 ? Math.round(Number(p.tea) * 10000) / 100 : 0;
+    if (!d.cashback && (d.tea_pct ?? 0) !== originalTea) {
+      body['tea'] = ((d.tea_pct ?? 0) / 100).toFixed(4);
+    }
+    if (!Object.keys(body).length) {
+      this.message.set('No hay cambios');
+      this.cancelEdit();
+      return;
+    }
+
+    try {
+      try {
+        await this.api.updatePurchase(p.id, body, false);
+      } catch (e) {
+        const text = errorMessage(e);
+        if (e instanceof HttpErrorResponse && e.status === 409 && text.includes('force=true') &&
+            confirm(`${text}\n\n¿Sobrescribir esos ajustes?`)) {
+          await this.api.updatePurchase(p.id, body, true);
+        } else {
+          throw e;
+        }
+      }
+      this.cancelEdit();
+      this.error.set(null);
+      this.message.set('Compra actualizada');
+      await this.refresh();
+    } catch (e) {
+      this.error.set(errorMessage(e));
+    }
+  }
+
 
   async annul(p: Purchase): Promise<void> {
     if (!confirm(`¿Anular "${p.description}"?`)) return;

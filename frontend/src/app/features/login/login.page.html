@@ -1,12 +1,20 @@
 <main class="login">
   <form class="panel" [formGroup]="form" (ngSubmit)="submit()">
     <h1>Mis finanzas</h1>
-    <p class="subtitle">Inicia sesión para continuar</p>
 
-    <mat-form-field appearance="outline">
-      <mat-label>Correo</mat-label>
-      <input matInput type="email" formControlName="email" autocomplete="username" />
-    </mat-form-field>
+    @if (auth.rememberedEmail(); as known) {
+      <div class="profile">
+        <div class="avatar">{{ initial(known) }}</div>
+        <div class="who">{{ known }}</div>
+        <button type="button" class="link" (click)="notMe()">¿No eres tú?</button>
+      </div>
+    } @else {
+      <p class="subtitle">Inicia sesión para continuar</p>
+      <mat-form-field appearance="outline">
+        <mat-label>Correo</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="username" />
+      </mat-form-field>
+    }
 
     <mat-form-field appearance="outline">
       <mat-label>Contraseña</mat-label>
@@ -17,6 +25,10 @@
         <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
       </button>
     </mat-form-field>
+
+    <label class="remember">
+      <input type="checkbox" formControlName="remember" /> Recordar mi usuario en este dispositivo
+    </label>
 
     @if (error()) {
       <p class="error">{{ error() }}</p>
