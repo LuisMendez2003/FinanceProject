@@ -1,0 +1,77 @@
+<div class="page-head">
+    <h1>Tarjetas</h1>
+    <button class="btn" (click)="startNew()">Nueva tarjeta</button>
+</div>
+
+@if (error()) { <p class="error">{{ error() }}</p> }
+
+@if (open()) {
+    <section class="panel form-grid">
+    <label class="field full">Nombre
+        <input [(ngModel)]="form.name" placeholder="Visa Light" />
+    </label>
+    <label class="field">Línea de crédito (S/)
+        <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="form.credit_limit" />
+    </label>
+    <label class="field">Día de corte
+        <input type="number" inputmode="numeric" min="1" max="31" [(ngModel)]="form.cutoff_day" />
+    </label>
+    <label class="field">Día de pago
+        <input type="number" inputmode="numeric" min="1" max="31" [(ngModel)]="form.payment_day" />
+    </label>
+    <label class="field">TEA por defecto (%)
+        <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="form.tea_pct" />
+    </label>
+    <label class="field">Cuenta como utilizado
+        <select [(ngModel)]="form.utilization_basis">
+        <option value="total">Total a pagar</option>
+        <option value="principal">Solo el capital</option>
+        </select>
+    </label>
+    @if (editingId() !== null) {
+        <label class="field">Estado
+        <select [(ngModel)]="form.status">
+            <option value="active">Activa</option>
+            <option value="closed">Cerrada</option>
+        </select>
+        </label>
+    }
+    <div class="actions full">
+        <button class="btn" (click)="save()">Guardar</button>
+        <button class="btn tonal" (click)="open.set(false)">Cancelar</button>
+    </div>
+    </section>
+}
+
+<section class="list">
+    @for (c of cards(); track c.id) {
+    <article class="item" [class.dim]="c.status === 'closed'">
+        <div>
+        <div class="title">
+            {{ c.name }}
+            @if (c.status === 'closed') { <span class="chip">Cerrada</span> }
+        </div>
+        <div class="muted">
+            Línea {{ c.credit_limit | money }} · corte día {{ c.cutoff_day }} · paga día {{ c.payment_day }}
+        </div>
+        </div>
+        <button class="btn ghost" (click)="edit(c)">Editar</button>
+    </article>
+    }
+</section>
+
+<h2>Exportar datos</h2>
+<section class="panel">
+    <p class="muted">Descarga tu información para respaldarla o abrirla en Excel.</p>
+    <div class="actions" style="margin-top: 12px">
+    <button class="btn" (click)="exportFile('/export/excel', 'xlsx')">Excel completo (.xlsx)</button>
+    <button class="btn tonal" (click)="exportFile('/export/csv/compras', 'csv', 'compras')">Compras (CSV)</button>
+    <button class="btn tonal" (click)="exportFile('/export/csv/cuotas', 'csv', 'cuotas')">Cuotas (CSV)</button>
+    <button class="btn tonal" (click)="exportFile('/export/csv/pagos', 'csv', 'pagos')">Pagos (CSV)</button>
+    <button class="btn tonal" (click)="exportFile('/export/csv/tarjetas', 'csv', 'tarjetas')">Tarjetas (CSV)</button>
+    </div>
+</section>
+
+<p class="muted note">
+    Cambiar el día de corte o de pago no modifica las cuotas ya creadas, solo las compras nuevas.
+</p>

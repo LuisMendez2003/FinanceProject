@@ -82,6 +82,10 @@ export class Api {
     return this.send<Purchase>('PATCH', `/purchases/${id}`, body, { force });
   }
 
+  me() { return this.get<{ id: number; email: string }>('/auth/me'); }
+  changePassword(body: object) { return this.send<{ access_token: string }>('POST', '/auth/change-password', body); }
+  logoutAll() { return this.send<void>('POST', '/auth/logout-all'); }  
+
   async download(path: string, filename: string): Promise<void> {
     const blob = await firstValueFrom(this.http.get(`${API_URL}${path}`, { responseType: 'blob' }));
     const url = URL.createObjectURL(blob);

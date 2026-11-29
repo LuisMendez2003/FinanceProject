@@ -42,6 +42,10 @@ export const routes: Routes = [
         canDeactivate: [unsavedGuard],
         loadComponent: () => import('./features/income/income.page').then((m) => m.IncomePage),
       },
+      {
+        path: 'cuenta',
+        loadComponent: () => import('./features/account/account.page').then((m) => m.AccountPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

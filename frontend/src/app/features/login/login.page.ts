@@ -51,7 +51,9 @@ export class LoginPage {
       this.error.set(
         e instanceof HttpErrorResponse && e.status === 401
           ? 'Correo o contraseña incorrectos'
-          : 'No se pudo conectar con el servidor',
+          : e instanceof HttpErrorResponse && e.status === 429
+            ? String(e.error?.detail ?? 'Demasiados intentos')
+            : 'No se pudo conectar con el servidor',
       );
     } finally {
       this.loading.set(false);

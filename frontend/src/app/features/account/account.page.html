@@ -1,0 +1,29 @@
+<h1>Cuenta</h1>
+@if (email()) {
+  <p class="muted">Sesión iniciada como <strong>{{ email() }}</strong></p>
+}
+
+@if (message()) { <p class="ok">{{ message() }}</p> }
+@if (error()) { <p class="error">{{ error() }}</p> }
+
+<section class="panel form-grid" style="margin-top: 16px">
+  <h2 class="full" style="margin: 0">Cambiar contraseña</h2>
+  <label class="field">Contraseña actual
+    <input type="password" autocomplete="current-password" [(ngModel)]="current" />
+  </label>
+  <label class="field">Nueva contraseña (mínimo 10 caracteres)
+    <input type="password" autocomplete="new-password" [(ngModel)]="next" />
+  </label>
+  <label class="field">Repite la nueva contraseña
+    <input type="password" autocomplete="new-password" [(ngModel)]="repeat" />
+  </label>
+  <button class="btn full" (click)="changePassword()">Actualizar contraseña</button>
+</section>
+
+<section class="panel">
+  <h2 style="margin-top: 0">Sesiones</h2>
+  <p class="muted">Cierra tu sesión en todos los dispositivos, por ejemplo si perdiste tu celular.</p>
+  <button class="btn tonal" style="margin-top: 12px" (click)="logoutEverywhere()">
+    Cerrar sesión en todos
+  </button>
+</section>

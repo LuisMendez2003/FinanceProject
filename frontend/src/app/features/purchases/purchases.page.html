@@ -1,0 +1,209 @@
+<div class="page-head">
+    <h1>Compras</h1>
+    <div class="actions">
+    <button class="btn" (click)="setMode('single')">Nueva compra</button>
+    <button class="btn tonal" (click)="setMode('bulk')">Varias a la vez</button>
+    </div>
+</div>
+
+@if (message()) { <p class="ok">{{ message() }}</p> }
+@if (error()) { <p class="error">{{ error() }}</p> }
+
+<datalist id="categories">
+    @for (c of categories(); track c) { <option [value]="c"></option> }
+</datalist>
+
+@if (mode() === 'single') {
+    <section class="panel form-grid">
+    <label class="field">Tarjeta
+        <select [(ngModel)]="single.card_id">
+        @for (c of activeCards(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+        </select>
+    </label>
+    <label class="field">Fecha
+        <input type="date" [(ngModel)]="single.purchase_date" />
+    </label>
+    <label class="field">Categoría
+        <input list="categories" [(ngModel)]="single.category" placeholder="Comida, Uber…" />
+    </label>
+    <label class="field full">Descripción
+        <input [(ngModel)]="single.description" />
+    </label>
+    <label class="field">Monto (S/)
+        <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="single.amount" />
+    </label>
+    <label class="field">Cuotas
+        <input type="number" inputmode="numeric" min="1" [(ngModel)]="single.installment_count"
+                [disabled]="single.cashback" />
+    </label>
+    <label class="field">TEA % (vacío = la de la tarjeta)
+        <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="single.tea_pct"
+                [disabled]="single.cashback" />
+    </label>
+    <label class="check full">
+        <input type="checkbox" [(ngModel)]="single.cashback" /> Es un cashback / abono (resta de lo que debes)
+    </label>
+    <button class="btn full" (click)="saveSingle()">Registrar</button>
+    </section>
+}
+
+@if (mode() === 'bulk') {
+    <section class="panel">
+    <div class="bulk-head">
+        <span>Tarjeta</span><span>Fecha</span><span>Categoría</span><span>Descripción</span>
+        <span>Monto</span><span>Cuotas</span><span>TEA %</span><span></span>
+    </div>
+    @for (r of rows; track $index; let i = $index) {
+        <div class="bulk-row">
+        <select [(ngModel)]="r.card_id" aria-label="Tarjeta">
+            @for (c of activeCards(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+        </select>
+        <input type="date" [(ngModel)]="r.purchase_date" aria-label="Fecha" />
+        <input list="categories" [(ngModel)]="r.category" placeholder="Categoría" />
+        <input class="wide" [(ngModel)]="r.description" placeholder="Descripción" />
+        <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="r.amount" placeholder="Monto" />
+        <input type="number" inputmode="numeric" min="1" [(ngModel)]="r.installment_count" placeholder="Cuotas" />
+        <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="r.tea_pct" placeholder="TEA %" />
+        <div class="actions">
+            <button class="btn ghost small" (click)="duplicateRow(i)">Duplicar</button>
+            <button class="btn ghost small danger" (click)="removeRow(i)">Quitar</button>
+        </div>
+        </div>
+    }
+    <div class="actions" style="margin-top: 12px">
+        <button class="btn tonal" (click)="addRow()">Agregar fila</button>
+        <button class="btn" (click)="saveBulk()">Registrar todas</button>
+    </div>
+    <p class="muted note">Se guardan todas o ninguna. Si una falla, se indica el número de fila.</p>
+    </section>
+}
+
+@if (mode() === 'edit' && editing()) {
+    <section class="panel form-grid">
+    <h2 class="full" style="margin: 0">Editar compra</h2>
+    <label class="field">Tarjeta
+        <select [(ngModel)]="editDraft.card_id">
+        @for (c of cards(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+        </select>
+    </label>
+    <label class="field">Fecha
+        <input type="date" [(ngModel)]="editDraft.purchase_date" />
+    </label>
+    <label class="field">Categoría
+        <input list="categories" [(ngModel)]="editDraft.category" />
+    </label>
+    <label class="field full">Descripción
+        <input [(ngModel)]="editDraft.description" />
+    </label>
+    <label class="field">Monto (S/)
+        <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="editDraft.amount" />
+    </label>
+    <label class="field">Cuotas
+        <input type="number" inputmode="numeric" min="1" [(ngModel)]="editDraft.installment_count"
+                [disabled]="editDraft.cashback" />
+    </label>
+    <label class="field">TEA % (0 = sin interés)
+        <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="editDraft.tea_pct"
+                [disabled]="editDraft.cashback" />
+    </label>
+    <p class="muted full">
+        Cambiar tarjeta, fecha, monto, cuotas o TEA vuelve a calcular las cuotas: se pierden los ajustes
+        manuales (te avisará) y no se puede si ya hay pagos aplicados (deshazlos primero en Pagos).
+        Categoría y descripción se pueden cambiar siempre.
+    </p>
+    <div class="actions full">
+        <button class="btn" (click)="saveEdit()">Guardar cambios</button>
+        <button class="btn tonal" (click)="cancelEdit()">Cancelar</button>
+    </div>
+    </section>
+}
+
+
+<section class="filters">
+    <input class="plain search" type="search" placeholder="Buscar por descripción…"
+            [ngModel]="f().q" (ngModelChange)="patch({ q: $event }, 300)" />
+    <select class="plain" [ngModel]="f().card" (ngModelChange)="patch({ card: $event })">
+    <option [ngValue]="null">Todas las tarjetas</option>
+    @for (c of cards(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+    </select>
+    <select class="plain" [ngModel]="f().category" (ngModelChange)="patch({ category: $event })">
+    <option [ngValue]="null">Todas las categorías</option>
+    @for (c of categories(); track c) { <option [ngValue]="c">{{ c }}</option> }
+    </select>
+    <input class="plain" type="month" [ngModel]="f().month" (ngModelChange)="patch({ month: $event })" />
+    <select class="plain" [ngModel]="f().sort" (ngModelChange)="patch({ sort: $event })">
+    <option value="date_desc">Más recientes</option>
+    <option value="date_asc">Más antiguas</option>
+    <option value="amount_desc">Mayor monto</option>
+    <option value="amount_asc">Menor monto</option>
+    </select>
+    <label class="check">
+    <input type="checkbox" [ngModel]="f().deleted" (ngModelChange)="patch({ deleted: $event })" /> Ver anuladas
+    </label>
+    @if (hasFilters()) {
+    <button class="btn ghost small" (click)="clearFilters()">Limpiar filtros</button>
+    }
+</section>
+
+
+<section class="list">
+@for (p of purchases(); track p.id) {
+    <article class="item" [class.dim]="p.deleted_at">
+    <div class="item-main" (click)="toggle(p.id)">
+    <div class="title">
+            {{ p.description }}
+            @if (p.installment_count > 1) { <span class="chip">{{ p.installment_count }} cuotas</span> }
+            @if (p.entry_type === 'cashback') { <span class="chip">Cashback</span> }
+            @if (p.deleted_at) { <span class="chip">Anulada</span> }
+        </div>
+        <div class="muted">{{ dayLabel(p.purchase_date) }} · {{ p.category }} · {{ cardName(p.card_id) }}</div>
+        </div>
+        <div class="item-side">
+        <strong>{{ p.amount | money }}</strong>
+        <div>
+            @if (p.deleted_at) {
+            <button class="btn ghost small" (click)="restore(p)">Restaurar</button>
+            } @else {
+            <button class="btn ghost small" (click)="startEditPurchase(p)">Editar</button>
+            <button class="btn ghost small danger" (click)="annul(p)">Anular</button>
+            }
+            </div>
+            </div>
+            
+        @if (expanded() === p.id) {
+        <div class="sub">
+            @for (i of p.installments; track i.id) {
+            <div class="sub-row">
+            <span>
+            Cuota {{ i.number }} · vence {{ dayLabel(i.due_date) }}
+            @if (i.adjusted_manually) { <span class="chip">Ajustada</span> }
+            </span>
+            @if (editInst() === i.id) {
+                <span class="actions">
+                <input class="num" type="number" step="0.01" [(ngModel)]="editPrincipal" placeholder="Capital" />
+                    <input class="num" type="number" step="0.01" [(ngModel)]="editInterest" placeholder="Interés" />
+                    <button class="btn small" (click)="saveInst()">Guardar</button>
+                    <button class="btn small tonal" (click)="editInst.set(null)">Cancelar</button>
+                    </span>
+                    } @else {
+                <span class="actions">
+                    <strong>{{ i.total | money }}</strong>
+                    @if (!p.deleted_at) {
+                    <button class="btn ghost small" (click)="startEdit(i)">Ajustar</button>
+                    }
+                    </span>
+                    }
+            </div>
+            }
+            </div>
+        }
+    </article>
+    }
+    </section>
+
+
+@if (hasMore()) {
+    <div class="actions" style="justify-content: center; margin-top: 16px">
+    <button class="btn tonal" (click)="loadMore()">Cargar más</button>
+    </div>
+}

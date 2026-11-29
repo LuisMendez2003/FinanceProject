@@ -18,70 +18,9 @@ interface Row {
 @Component({
   selector: 'app-fixed-page',
   imports: [FormsModule, MoneyPipe],
-  template: `
-    <div class="page-head">
-      <h1>Gastos fijos</h1>
-      <input class="plain" type="month" [ngModel]="month()" (ngModelChange)="setMonth($event)" />
-    </div>
-
-    @if (error()) { <p class="error">{{ error() }}</p> }
-
-    @if (summary(); as s) {
-      <section class="panel">
-        <div class="actions">
-          <span class="chip">Servicios {{ s.total_services | money }}</span>
-          <span class="chip">Suscripciones {{ s.total_subscriptions | money }}</span>
-          <strong>Total {{ s.total | money }}</strong>
-        </div>
-      </section>
-    }
-
-    @for (k of kinds; track k.value) {
-      <h2>{{ k.label }}</h2>
-      <section class="list">
-        @for (r of rowsOf(k.value); track r.id) {
-          <article class="item">
-            <div>
-              <div class="title">{{ r.name }}</div>
-              <div class="fixed-inputs" style="margin-top: 8px">
-                <label class="field">Estimado
-                  <input class="num" type="number" step="0.01" [(ngModel)]="r.estimated" />
-                </label>
-                <label class="field">Este mes
-                  <input class="num" type="number" step="0.01" [(ngModel)]="r.real" placeholder="—" />
-                </label>
-              </div>
-            </div>
-            <div class="actions">
-              <button class="btn small" (click)="save(r)">Guardar</button>
-              <button class="btn ghost small danger" (click)="remove(r)">Quitar</button>
-            </div>
-          </article>
-        } @empty {
-          <p class="muted">Sin elementos.</p>
-        }
-      </section>
-    }
-
-    <h2>Agregar</h2>
-    <section class="panel form-grid">
-      <label class="field">Nombre
-        <input [(ngModel)]="newName" placeholder="Netflix, Luz…" />
-      </label>
-      <label class="field">Tipo
-        <select [(ngModel)]="newKind">
-          <option value="subscription">Suscripción</option>
-          <option value="service">Servicio</option>
-        </select>
-      </label>
-      <label class="field">Monto estimado (S/)
-        <input type="number" inputmode="decimal" step="0.01" [(ngModel)]="newAmount" />
-      </label>
-      <button class="btn full" (click)="add()">Agregar</button>
-    </section>
-    <p class="muted">En los servicios que varían (luz, agua, gas) anota lo que pagaste este mes en “Este mes”.</p>
-  `,
+  templateUrl: './fixed.page.html',
 })
+
 export class FixedPage {
   private readonly api = inject(Api);
 

@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 class CardCreate(BaseModel):
-    name: str = Field(min_length=1)
+    name: str = Field(min_length=1, max_length=60)
     credit_limit: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
     cutoff_day: int = Field(ge=1, le=31)
     payment_day: int = Field(ge=1, le=31)
@@ -23,8 +23,8 @@ class CardOut(CardCreate):
 class PurchaseCreate(BaseModel):
     card_id: int
     purchase_date: date
-    category: str = Field(min_length=1)
-    description: str = Field(min_length=1)
+    category: str = Field(min_length=1, max_length=60)
+    description: str = Field(min_length=1, max_length=60)
     amount: Decimal = Field(max_digits=12, decimal_places=2)
     installment_count: int = Field(default=1, ge=1, le=60)
     tea: Decimal | None = Field(default=None, ge=0)
@@ -120,7 +120,7 @@ class PendingReport(BaseModel):
     grand_total: Decimal
 
 class CardUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1)
+    name: str | None = Field(default=None, min_length=1, max_length=60)
     credit_limit: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     cutoff_day: int | None = Field(default=None, ge=1, le=31)
     payment_day: int | None = Field(default=None, ge=1, le=31)
@@ -132,8 +132,8 @@ class CardUpdate(BaseModel):
 class PurchaseUpdate(BaseModel):
     card_id: int | None = None
     purchase_date: date | None = None
-    category: str | None = Field(default=None, min_length=1)
-    description: str | None = Field(default=None, min_length=1)
+    category: str | None = Field(default=None, min_length=1, max_length=60)
+    description: str | None = Field(default=None, min_length=1, max_length=60)
     amount: Decimal | None = Field(default=None, max_digits=12, decimal_places=2)
     installment_count: int | None = Field(default=None, ge=1, le=60)
     tea: Decimal | None = Field(default=None, ge=0)
@@ -166,7 +166,7 @@ class PaymentCreate(BaseModel):
     card_id: int
     amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     paid_on: date
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=200)
     allocations: list[AllocationIn] = []
     use_excess: bool = False
 
@@ -179,14 +179,14 @@ class AllocateRequest(BaseModel):
 class PayInstallments(BaseModel):
     installment_ids: list[int] = Field(min_length=1)
     paid_on: date | None = None
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=200)
 
 
 class PayMonth(BaseModel):
     card_id: int
     billing_month: date
     paid_on: date | None = None
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=200)
 
 
 class AllocationOut(BaseModel):
@@ -247,13 +247,13 @@ class IncomeOut(BaseModel):
 
 
 class FixedExpenseCreate(BaseModel):
-    name: str = Field(min_length=1)
+    name: str = Field(min_length=1, max_length=60)
     kind: Literal["service", "subscription"]
     estimated_amount: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
 
 
 class FixedExpenseUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=1)
+    name: str | None = Field(default=None, min_length=1, max_length=60)
     kind: Literal["service", "subscription"] | None = None
     estimated_amount: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
     active: bool | None = None

@@ -46,4 +46,9 @@ export class AuthService {
     localStorage.removeItem(EMAIL_KEY);
     this._rememberedEmail.set(null);
   }
+
+  setToken(token: string): void {
+    localStorage.setItem(TOKEN_KEY, token);
+    this._token.set(token);
+  }  
 }

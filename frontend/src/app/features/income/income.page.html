@@ -1,0 +1,78 @@
+<div class="page-head">
+    <h1>Ingresos</h1>
+    <div class="actions">
+    <button class="btn tonal small" (click)="setYear(year() - 1)">‹</button>
+    <strong>{{ year() }}</strong>
+    <button class="btn tonal small" (click)="setYear(year() + 1)">›</button>
+    </div>
+</div>
+
+@if (error()) { <p class="error">{{ error() }}</p> }
+
+@if (!rows().length) {
+    <section class="panel form-grid">
+    <p class="muted full">Aún no hay meses para {{ year() }}. Crea el año con los mismos valores y luego edita cada mes.</p>
+    <label class="field">Sueldo base (S/)
+        <input type="number" step="0.01" [(ngModel)]="newYear.base" />
+    </label>
+    <label class="field">Bono (S/)
+        <input type="number" step="0.01" [(ngModel)]="newYear.bonus" />
+    </label>
+    <label class="field">AFP (%)
+        <input type="number" step="0.01" [(ngModel)]="newYear.pct" />
+    </label>
+    <label class="field">EPS (S/)
+        <input type="number" step="0.01" [(ngModel)]="newYear.eps" />
+    </label>
+    <button class="btn full" (click)="createYear()">Crear {{ year() }}</button>
+    </section>
+} @else {
+    <section class="panel table-wrap">
+    <table class="income">
+        <thead>
+        <tr>
+            <th>Mes</th>
+            <th>Sueldo</th>
+            <th>Bono</th>
+            <th>AFP %</th>
+            <th>EPS</th>
+            <th>Gratif.</th>
+            <th>CTS</th>
+            <th>Otros</th>
+            <th class="net-col">Neto</th>
+        </tr>
+        </thead>
+        <tbody>
+        @for (r of rows(); track r.id) {
+            <tr [class.dirty]="isDirty(r)">
+            <td>{{ monthName(r.month) }}</td>
+            <td><input class="num" type="number" step="0.01" [(ngModel)]="r.base" /></td>
+            <td><input class="num" type="number" step="0.01" [(ngModel)]="r.bonus" /></td>
+            <td><input class="num" type="number" step="0.01" [(ngModel)]="r.pct" /></td>
+            <td><input class="num" type="number" step="0.01" [(ngModel)]="r.eps" /></td>
+            <td><input class="num" type="number" step="0.01" [(ngModel)]="r.grat" /></td>
+            <td><input class="num" type="number" step="0.01" [(ngModel)]="r.cts" /></td>
+            <td><input class="num" type="number" step="0.01" [(ngModel)]="r.other" /></td>
+            <td class="total net-col">{{ net(r) | money }}</td>
+            <td class="actions-col">
+                <button class="btn small" [disabled]="r.saving || !isDirty(r)" (click)="save(r)">
+                Guardar
+                </button>
+            </td>
+            </tr>
+        }
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="8"><strong>Neto del año</strong></td>
+            <td class="total">{{ yearNet() | money }}</td>
+            <td></td>
+        </tr>
+        </tfoot>
+    </table>
+    </section>
+    <p class="muted">
+    El AFP se calcula sobre el sueldo base. La gratificación suma al neto; la CTS se deposita en tu
+    cuenta CTS y no suma. Los valores de CTS y gratificación son estimaciones: ajústalos con tu boleta.
+    </p>
+}

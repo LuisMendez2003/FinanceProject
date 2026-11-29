@@ -2,6 +2,7 @@
   <header class="topbar">
     <span class="brand-top">Mis finanzas</span>
     <span class="tools">
+      <a class="icon-btn" routerLink="/cuenta" aria-label="Cuenta"><mat-icon>account_circle</mat-icon></a>      
       <button class="icon-btn" type="button" (click)="theme.toggle()"
               [attr.aria-label]="theme.dark() ? 'Modo claro' : 'Modo oscuro'">
         <mat-icon>{{ theme.dark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
@@ -21,6 +22,10 @@
       </a>
     }
     <div class="nav-foot">
+      <a class="nav-item" routerLink="/cuenta" routerLinkActive="active">
+        <mat-icon>account_circle</mat-icon>
+        <span>Cuenta</span>
+      </a>      
       <button class="nav-item" type="button" (click)="theme.toggle()">
         <mat-icon>{{ theme.dark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
         <span>{{ theme.dark() ? 'Modo claro' : 'Modo oscuro' }}</span>

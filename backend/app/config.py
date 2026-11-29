@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24 * 7
     cors_origins: str = "http://localhost:4200"
     allow_registration: bool = True
+    docs_enabled: bool = True    
 
     model_config = SettingsConfigDict(env_file=".env")
 
