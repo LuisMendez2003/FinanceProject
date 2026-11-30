@@ -1,0 +1,55 @@
+<main class="login">
+  @if (enabled() === false) {
+    <div class="panel">
+      <h1>Mis finanzas</h1>
+      <p class="subtitle">El registro de cuentas nuevas está deshabilitado.</p>
+      <a mat-flat-button routerLink="/login">Ir a iniciar sesión</a>
+    </div>
+  } @else {
+    <form class="panel" [formGroup]="form" (ngSubmit)="submit()">
+      <h1>Crear cuenta</h1>
+      <p class="subtitle">Regístrate para empezar a usar Mis finanzas</p>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Correo</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="email" />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <mat-error>Ingresa un correo válido</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Contraseña</mat-label>
+        <input matInput [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+               autocomplete="new-password" />
+        <button mat-icon-button matSuffix type="button" (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+          <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        <mat-hint>Mínimo {{ minPassword }} caracteres</mat-hint>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <mat-error>Mínimo {{ minPassword }} caracteres</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Repite la contraseña</mat-label>
+        <input matInput [type]="showPassword() ? 'text' : 'password'" formControlName="confirm"
+               autocomplete="new-password" />
+      </mat-form-field>
+
+      @if (form.hasError('mismatch') && form.controls.confirm.dirty) {
+        <p class="error">Las contraseñas no coinciden</p>
+      }
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+
+      <button mat-flat-button type="submit" [disabled]="form.invalid || loading() || enabled() === null">
+        {{ loading() ? 'Creando cuenta…' : 'Crear cuenta' }}
+      </button>
+
+      <p class="switch">¿Ya tienes cuenta? <a class="link" routerLink="/login">Inicia sesión</a></p>
+    </form>
+  }
+</main>

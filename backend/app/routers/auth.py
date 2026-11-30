@@ -30,10 +30,26 @@ class TokenOut(BaseModel):
     token_type: str = "bearer"
 
 
+@router.get("/registration")
+def registration_status():
+    """Público: le dice al frontend si debe mostrar la pantalla de registro."""
+    return {"enabled": settings.allow_registration}
+
+
 @router.post("/register", status_code=201)
-def register(data: RegisterIn, db: Session = Depends(get_db)):
+def register(data: RegisterIn, request: Request, db: Session = Depends(get_db)):
     if not settings.allow_registration:
         raise HTTPException(status_code=403, detail="Registration is disabled")
+    # Máximo 5 registros por IP cada 15 minutos, para que nadie llene la base de cuentas.
+    ip_key = f"register-ip:{request.client.host if request.client else 'unknown'}"
+    wait = seconds_until_allowed(ip_key)
+    if wait:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Demasiados intentos. Intenta de nuevo en {wait // 60 + 1} minutos.",
+            headers={"Retry-After": str(wait)},
+        )
+    record_failure(ip_key)
     user = User(email=data.email.lower(), password_hash=hash_password(data.password))
     db.add(user)
     try:
