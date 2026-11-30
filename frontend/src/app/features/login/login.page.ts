@@ -5,12 +5,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
+  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
   templateUrl: './login.page.html',
   styleUrl: './login.page.scss',
 })
@@ -27,6 +27,11 @@ export class LoginPage {
   readonly showPassword = signal(false);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly canRegister = signal(false);
+
+  constructor() {
+    this.auth.registrationEnabled().then((enabled) => this.canRegister.set(enabled));
+  }
 
   initial(email: string): string {
     return email.charAt(0).toUpperCase();

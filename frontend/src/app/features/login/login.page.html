@@ -37,5 +37,9 @@
     <button mat-flat-button type="submit" [disabled]="form.invalid || loading()">
       {{ loading() ? 'Entrando…' : 'Entrar' }}
     </button>
+
+    @if (canRegister()) {
+      <p class="switch">¿No tienes cuenta? <a class="link" routerLink="/registro">Crear cuenta</a></p>
+    }
   </form>
 </main>

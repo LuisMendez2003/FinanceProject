@@ -36,6 +36,20 @@ export class AuthService {
     }
   }
 
+  async register(email: string, password: string): Promise<void> {
+    await firstValueFrom(this.http.post(`${API_URL}/auth/register`, { email, password }));
+  }
+
+  /** Si el backend tiene el registro abierto (ALLOW_REGISTRATION). Ante cualquier error, asume que no. */
+  async registrationEnabled(): Promise<boolean> {
+    try {
+      const res = await firstValueFrom(this.http.get<{ enabled: boolean }>(`${API_URL}/auth/registration`));
+      return res.enabled === true;
+    } catch {
+      return false;
+    }
+  }
+
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     this._token.set(null);
