@@ -35,5 +35,6 @@ button { height: 48px; }
   color: var(--mat-sys-primary, #6750a4);
 }
 .remember { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; }
-.switch { margin: 16px 0 0; text-align: center; font-size: 14px; }
+.switch { margin: 16px 0 4px; text-align: center; font-size: 14px; color: var(--mat-sys-on-surface-variant, #49454f); }
+.register { height: 48px; }
 a.link { text-decoration: none; }
