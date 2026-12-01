@@ -41,7 +41,7 @@ def test_other_user_sees_nothing(client, alice_data, bob):
         assert client.get(path, headers=bob).json() == [], path
     assert client.get("/reports/pending", headers=bob).json()["months"] == []
     assert client.get("/fixed-expenses/summary?month=2026-11-01", headers=bob).json()["items"] == []
-    for table in ["tarjetas", "compras", "cuotas", "pagos", "asignaciones"]:
+    for table in ["tarjetas", "compras", "cuotas", "pagos", "asignaciones", "ingresos","gastos_fijos","registros_fijos"]:
         lines = client.get(f"/export/csv/{table}", headers=bob).text.strip().splitlines()
         assert len(lines) == 1, f"export {table} filtra datos ajenos"
 
@@ -135,3 +135,30 @@ def test_login_is_blocked_after_repeated_failures(client, alice, password):
         assert wrong.status_code == 401
     blocked = client.post("/auth/login", data={"username": "alice@test.dev", "password": password})
     assert blocked.status_code == 429
+
+def test_excel_round_trip_between_accounts(client, alice, bob, alice_data):
+    exported = client.get("/export/excel", headers=alice)
+    assert exported.status_code == 200
+    mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    files = {"file": ("backup.xlsx", exported.content, mime)}
+    before = snapshot(client, alice)
+
+    response = client.post("/import/excel", files=files, headers=bob)
+    assert response.status_code == 201, response.text
+
+    def totals(headers):
+        cards = client.get("/reports/cards", headers=headers).json()
+        pending = client.get("/reports/pending", headers=headers).json()
+        income = client.get("/income?year=2026", headers=headers).json()
+        payments = client.get("/payments", headers=headers).json()
+        return (
+            [{k: v for k, v in c.items() if k != "id"} for c in cards],
+            [(m["billing_month"], m["total"]) for m in pending["months"]],
+            [i["net"] for i in income],
+            [(p["amount"], p["excess"]) for p in payments],
+        )
+
+    assert totals(bob) == totals(alice)
+    assert snapshot(client, alice) == before  # importar no toca la cuenta de origen
+    again = client.post("/import/excel", files=files, headers=bob)
+    assert again.status_code == 409

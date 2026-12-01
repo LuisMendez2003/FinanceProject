@@ -13,7 +13,9 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import get_current_user_id
-from app.models import Card, Payment, PaymentAllocation, Purchase
+from app.models import (
+    Card, FixedExpense, FixedExpenseRecord, IncomeMonth, Payment, PaymentAllocation, Purchase,
+)
 from app.queries import installment_rows
 
 router = APIRouter(prefix="/export", tags=["export"])
@@ -50,6 +52,18 @@ def build_tables(db: Session, user_id: int) -> dict[str, Table]:
         .where(Card.user_id == user_id)
         .order_by(PaymentAllocation.id)
     ).all()
+    incomes = db.scalars(
+        select(IncomeMonth).where(IncomeMonth.user_id == user_id).order_by(IncomeMonth.month)
+    ).all()
+    fixed = db.scalars(
+        select(FixedExpense).where(FixedExpense.user_id == user_id).order_by(FixedExpense.id)
+    ).all()
+    fixed_records = db.scalars(
+        select(FixedExpenseRecord)
+        .join(FixedExpense, FixedExpense.id == FixedExpenseRecord.fixed_expense_id)
+        .where(FixedExpense.user_id == user_id)
+        .order_by(FixedExpenseRecord.month, FixedExpenseRecord.id)
+    ).all()    
 
     allocated: dict[int, Decimal] = defaultdict(Decimal)
     for a in allocations:
@@ -101,6 +115,27 @@ def build_tables(db: Session, user_id: int) -> dict[str, Table]:
         "asignaciones": (
             ["ID", "ID pago", "ID cuota", "Monto"],
             [[a.id, a.payment_id, a.installment_id, a.amount] for a in allocations],
+        ),
+        "ingresos": (
+            ["ID", "Mes", "Sueldo base", "Bono", "Tasa AFP", "EPS", "Gratificación", "CTS",
+             "Otros ingresos"],
+            [
+                [m.id, m.month, m.base_salary, m.bonus, m.pension_rate, m.health_deduction,
+                 m.gratification, m.cts, m.other_income]
+                for m in incomes
+            ],
+        ),
+        "gastos_fijos": (
+            ["ID", "Nombre", "Tipo", "Monto estimado", "Activo"],
+            [
+                [f.id, f.name, "Servicio" if f.kind == "service" else "Suscripción",
+                 f.estimated_amount, f.active]
+                for f in fixed
+            ],
+        ),
+        "registros_fijos": (
+            ["ID gasto", "Mes", "Monto"],
+            [[r.fixed_expense_id, r.month, r.amount] for r in fixed_records],
         ),
     }
 

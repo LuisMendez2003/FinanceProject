@@ -133,3 +133,13 @@ export interface FixedSummary {
   total_subscriptions: string;
   total: string;
 }
+
+export interface ImportSummary {
+  cards: number;
+  purchases: number;
+  installments: number;
+  payments: number;
+  allocations: number;
+  income_months: number;
+  fixed_expenses: number;
+}
