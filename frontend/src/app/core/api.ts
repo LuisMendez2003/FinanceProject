@@ -10,6 +10,7 @@ import {
   InstallmentRow,
   Payment,
   Purchase,
+  ImportSummary
 } from './models';
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -84,7 +85,13 @@ export class Api {
 
   me() { return this.get<{ id: number; email: string }>('/auth/me'); }
   changePassword(body: object) { return this.send<{ access_token: string }>('POST', '/auth/change-password', body); }
-  logoutAll() { return this.send<void>('POST', '/auth/logout-all'); }  
+  logoutAll() { return this.send<void>('POST', '/auth/logout-all'); }
+  
+  importExcel(file: File) {
+    const body = new FormData();
+    body.append('file', file);
+    return firstValueFrom(this.http.post<ImportSummary>(`${API_URL}/import/excel`, body));
+  }
 
   async download(path: string, filename: string): Promise<void> {
     const blob = await firstValueFrom(this.http.get(`${API_URL}${path}`, { responseType: 'blob' }));

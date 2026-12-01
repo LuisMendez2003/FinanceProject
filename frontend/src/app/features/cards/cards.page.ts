@@ -37,6 +37,9 @@ export class CardsPage {
   readonly open = signal(false);
   readonly editingId = signal<number | null>(null);
   readonly error = signal<string | null>(null);
+  readonly message = signal<string | null>(null);
+  readonly importing = signal(false);
+
   form: CardForm = blank();
 
   constructor() {
@@ -58,6 +61,29 @@ export class CardsPage {
       this.error.set(errorMessage(e));
     }
   }
+
+  async importFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!confirm(`¿Importar "${file.name}" en esta cuenta? Solo funciona si la cuenta está vacía.`)) return;
+    this.importing.set(true);
+    this.error.set(null);
+    this.message.set(null);
+    try {
+      const r = await this.api.importExcel(file);
+      this.message.set(
+        `Importado: ${r.cards} tarjetas, ${r.purchases} compras, ${r.installments} cuotas, ` +
+          `${r.payments} pagos, ${r.income_months} meses de ingresos y ${r.fixed_expenses} gastos fijos.`,
+      );
+      await this.load();
+    } catch (e) {
+      this.error.set(errorMessage(e));
+    } finally {
+      this.importing.set(false);
+    }
+  }  
 
   startNew(): void {
     this.form = blank();

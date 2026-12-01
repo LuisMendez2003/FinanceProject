@@ -4,6 +4,7 @@
 </div>
 
 @if (error()) { <p class="error">{{ error() }}</p> }
+@if (message()) { <p class="ok">{{ message() }}</p> }
 
 @if (open()) {
     <section class="panel form-grid">
@@ -70,6 +71,17 @@
     <button class="btn tonal" (click)="exportFile('/export/csv/pagos', 'csv', 'pagos')">Pagos (CSV)</button>
     <button class="btn tonal" (click)="exportFile('/export/csv/tarjetas', 'csv', 'tarjetas')">Tarjetas (CSV)</button>
     </div>
+</section>
+
+<h2>Importar datos</h2>
+<section class="panel">
+  <p class="muted">
+    Carga un Excel exportado desde esta misma app. Solo funciona en una cuenta vacía.
+  </p>
+  <input #fileInput type="file" accept=".xlsx" hidden (change)="importFile($event)" />
+  <button class="btn" style="margin-top: 12px" [disabled]="importing()" (click)="fileInput.click()">
+    {{ importing() ? 'Importando…' : 'Importar desde Excel' }}
+  </button>
 </section>
 
 <p class="muted note">
