@@ -39,7 +39,8 @@
     </button>
 
     @if (canRegister()) {
-      <p class="switch">¿No tienes cuenta? <a class="link" routerLink="/register">Crear cuenta</a></p>
+      <p class="switch">¿No tienes cuenta?</p>
+      <a mat-stroked-button class="register" routerLink="/register">Crear cuenta</a>
     }
   </form>
 </main>
