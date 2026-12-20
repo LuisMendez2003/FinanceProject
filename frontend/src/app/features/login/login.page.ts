@@ -7,10 +7,19 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { GoogleButtonComponent } from '../../shared/google-button/google-button.component';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatIconModule,
+    GoogleButtonComponent,
+  ],
   templateUrl: './login.page.html',
   styleUrl: './login.page.scss',
 })
@@ -27,11 +36,6 @@ export class LoginPage {
   readonly showPassword = signal(false);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
-  readonly canRegister = signal(false);
-
-  constructor() {
-    this.auth.registrationEnabled().then((enabled) => this.canRegister.set(enabled));
-  }
 
   initial(email: string): string {
     return email.charAt(0).toUpperCase();
@@ -53,15 +57,17 @@ export class LoginPage {
       await this.auth.login(email, password, remember);
       await this.router.navigateByUrl('/');
     } catch (e) {
-      this.error.set(
-        e instanceof HttpErrorResponse && e.status === 401
-          ? 'Correo o contraseña incorrectos'
-          : e instanceof HttpErrorResponse && e.status === 429
-            ? String(e.error?.detail ?? 'Demasiados intentos')
-            : 'No se pudo conectar con el servidor',
-      );
+      this.error.set(this.messageFor(e));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private messageFor(e: unknown): string {
+    if (e instanceof HttpErrorResponse) {
+      if (e.status === 401) return 'Correo o contraseña incorrectos';
+      if (e.status === 429) return String(e.error?.detail ?? 'Demasiados intentos');
+    }
+    return 'No se pudo conectar con el servidor';
   }
 }

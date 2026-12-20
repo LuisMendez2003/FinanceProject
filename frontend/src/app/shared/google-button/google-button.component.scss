@@ -1,0 +1,5 @@
+.google-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+.google-btn { display: flex; justify-content: center; width: 100%; min-height: 44px; }
+
+.error { margin: 0; color: var(--mat-sys-error, #b3261e); font-size: 14px; text-align: center; }

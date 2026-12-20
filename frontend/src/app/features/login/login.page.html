@@ -34,13 +34,14 @@
       <p class="error">{{ error() }}</p>
     }
 
-    <button mat-flat-button type="submit" [disabled]="form.invalid || loading()">
+    <button mat-flat-button type="submit" class="full" [disabled]="form.invalid || loading()">
       {{ loading() ? 'Entrando…' : 'Entrar' }}
     </button>
 
-    @if (canRegister()) {
-      <p class="switch">¿No tienes cuenta?</p>
-      <a mat-stroked-button class="register" routerLink="/register">Crear cuenta</a>
-    }
+    <div class="divider"><span>o</span></div>
+
+    <app-google-button />
+
+    <p class="switch">¿Aún no tienes cuenta? <a class="link" routerLink="/register">Crear cuenta</a></p>
   </form>
 </main>

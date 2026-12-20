@@ -22,6 +22,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage),
       },
       {
+        path: 'tarjetas',
+        loadComponent: () => import('./features/cards/cards.page').then((m) => m.CardsPage),
+      },
+      {
         path: 'compras',
         loadComponent: () => import('./features/purchases/purchases.page').then((m) => m.PurchasesPage),
       },
@@ -31,20 +35,12 @@ export const routes: Routes = [
       },
       {
         path: 'ingresos',
+        canDeactivate: [unsavedGuard],
         loadComponent: () => import('./features/income/income.page').then((m) => m.IncomePage),
       },
       {
         path: 'gastos-fijos',
         loadComponent: () => import('./features/fixed/fixed.page').then((m) => m.FixedPage),
-      },
-      {
-        path: 'tarjetas',
-        loadComponent: () => import('./features/cards/cards.page').then((m) => m.CardsPage),
-      },
-      {
-        path: 'ingresos',
-        canDeactivate: [unsavedGuard],
-        loadComponent: () => import('./features/income/income.page').then((m) => m.IncomePage),
       },
       {
         path: 'cuenta',
