@@ -20,17 +20,22 @@ from app.models import Base  # noqa: E402
 
 PASSWORD = "correct-horse-battery"
 
+from app.db import SessionLocal  # agrega al bloque de imports de app
+from app.models import User
+from app.security import hash_password
+
+
+def register(client: TestClient, email: str) -> dict:
+    with SessionLocal() as db:
+        db.add(User(email=email, password_hash=hash_password(PASSWORD)))
+        db.commit()
+    token = ok(client.post("/auth/login", data={"username": email, "password": PASSWORD}))
+    return {"Authorization": f"Bearer {token['access_token']}"}
+
 
 def ok(response, statuses=(200, 201)):
     assert response.status_code in statuses, response.text
     return response.json()
-
-
-def register(client: TestClient, email: str) -> dict:
-    ok(client.post("/auth/register", json={"email": email, "password": PASSWORD}))
-    token = ok(client.post("/auth/login", data={"username": email, "password": PASSWORD}))
-    return {"Authorization": f"Bearer {token['access_token']}"}
-
 
 @pytest.fixture(scope="session", autouse=True)
 def schema():

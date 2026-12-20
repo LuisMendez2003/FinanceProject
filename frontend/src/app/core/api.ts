@@ -7,10 +7,10 @@ import {
   FixedItem,
   FixedSummary,
   IncomeMonth,
+  ImportSummary,
   InstallmentRow,
   Payment,
   Purchase,
-  ImportSummary
 } from './models';
 
 type Query = Record<string, string | number | boolean | null | undefined>;
@@ -18,7 +18,9 @@ type Query = Record<string, string | number | boolean | null | undefined>;
 function toParams(query: Query = {}): HttpParams {
   let params = new HttpParams();
   for (const [key, value] of Object.entries(query)) {
-    if (value !== null && value !== undefined && value !== '') params = params.set(key, String(value));
+    if (value !== null && value !== undefined && value !== '') {
+      params = params.set(key, String(value));
+    }
   }
   return params;
 }
@@ -42,57 +44,105 @@ export class Api {
     );
   }
 
-  listCards() { return this.get<Card[]>('/cards'); }
-  createCard(body: object) { return this.send<Card>('POST', '/cards', body); }
-  updateCard(id: number, body: object) { return this.send<Card>('PATCH', `/cards/${id}`, body); }
+  // Cuenta
+  me() {
+    return this.get<{ id: number; email: string }>('/auth/me');
+  }
+  changePassword(body: object) {
+    return this.send<{ access_token: string }>('POST', '/auth/change-password', body);
+  }
+  logoutAll() {
+    return this.send<void>('POST', '/auth/logout-all');
+  }
 
-  listPurchases(query: Query) { return this.get<Purchase[]>('/purchases', query); }
-  createPurchase(body: object) { return this.send<Purchase>('POST', '/purchases', body); }
-  createPurchases(items: object[]) { return this.send<Purchase[]>('POST', '/purchases/bulk', { items }); }
+  // Tarjetas
+  listCards() {
+    return this.get<Card[]>('/cards');
+  }
+  createCard(body: object) {
+    return this.send<Card>('POST', '/cards', body);
+  }
+  updateCard(id: number, body: object) {
+    return this.send<Card>('PATCH', `/cards/${id}`, body);
+  }
+
+  // Compras
+  listPurchases(query: Query) {
+    return this.get<Purchase[]>('/purchases', query);
+  }
+  listCategories() {
+    return this.get<string[]>('/purchases/categories');
+  }
+  createPurchase(body: object) {
+    return this.send<Purchase>('POST', '/purchases', body);
+  }
+  createPurchases(items: object[]) {
+    return this.send<Purchase[]>('POST', '/purchases/bulk', { items });
+  }
+  updatePurchase(id: number, body: object, force: boolean) {
+    return this.send<Purchase>('PATCH', `/purchases/${id}`, body, { force });
+  }
   annulPurchase(id: number, force: boolean) {
     return this.send<void>('DELETE', `/purchases/${id}`, undefined, { force });
   }
-  restorePurchase(id: number) { return this.send<Purchase>('POST', `/purchases/${id}/restore`); }
-  listCategories() { return this.get<string[]>('/purchases/categories'); }
+  restorePurchase(id: number) {
+    return this.send<Purchase>('POST', `/purchases/${id}/restore`);
+  }
 
-
-  listInstallments(query: Query) { return this.get<InstallmentRow[]>('/installments', query); }
+  // Cuotas
+  listInstallments(query: Query) {
+    return this.get<InstallmentRow[]>('/installments', query);
+  }
   updateInstallment(id: number, body: object) {
     return this.send<InstallmentRow>('PATCH', `/installments/${id}`, body);
   }
 
-  listPayments() { return this.get<Payment[]>('/payments', { limit: 200 }); }
-  createPayment(body: object) { return this.send<Payment>('POST', '/payments', body); }
-  payInstallments(body: object) { return this.send<Payment>('POST', '/payments/pay-installments', body); }
-  payMonth(body: object) { return this.send<Payment>('POST', '/payments/pay-month', body); }
-  deletePayment(id: number) { return this.send<void>('DELETE', `/payments/${id}`); }
+  // Pagos
+  listPayments() {
+    return this.get<Payment[]>('/payments', { limit: 200 });
+  }
+  createPayment(body: object) {
+    return this.send<Payment>('POST', '/payments', body);
+  }
+  payInstallments(body: object) {
+    return this.send<Payment>('POST', '/payments/pay-installments', body);
+  }
+  payMonth(body: object) {
+    return this.send<Payment>('POST', '/payments/pay-month', body);
+  }
+  deletePayment(id: number) {
+    return this.send<void>('DELETE', `/payments/${id}`);
+  }
 
-  incomeYear(year: number) { return this.get<IncomeMonth[]>('/income', { year }); }
-  createIncomeYear(body: object) { return this.send<IncomeMonth[]>('POST', '/income/year', body); }
-  updateIncome(id: number, body: object) { return this.send<IncomeMonth>('PATCH', `/income/${id}`, body); }
+  // Ingresos
+  incomeYear(year: number) {
+    return this.get<IncomeMonth[]>('/income', { year });
+  }
+  createIncomeYear(body: object) {
+    return this.send<IncomeMonth[]>('POST', '/income/year', body);
+  }
+  updateIncome(id: number, body: object) {
+    return this.send<IncomeMonth>('PATCH', `/income/${id}`, body);
+  }
 
-  fixedSummary(month: string) { return this.get<FixedSummary>('/fixed-expenses/summary', { month }); }
-  createFixed(body: object) { return this.send<FixedItem>('POST', '/fixed-expenses', body); }
-  updateFixed(id: number, body: object) { return this.send<FixedItem>('PATCH', `/fixed-expenses/${id}`, body); }
-  deactivateFixed(id: number) { return this.send<void>('DELETE', `/fixed-expenses/${id}`); }
+  // Gastos fijos
+  fixedSummary(month: string) {
+    return this.get<FixedSummary>('/fixed-expenses/summary', { month });
+  }
+  createFixed(body: object) {
+    return this.send<FixedItem>('POST', '/fixed-expenses', body);
+  }
+  updateFixed(id: number, body: object) {
+    return this.send<FixedItem>('PATCH', `/fixed-expenses/${id}`, body);
+  }
+  deactivateFixed(id: number) {
+    return this.send<void>('DELETE', `/fixed-expenses/${id}`);
+  }
   saveFixedRecord(id: number, body: object) {
     return this.send<FixedItem>('PUT', `/fixed-expenses/${id}/records`, body);
   }
 
-  updatePurchase(id: number, body: object, force: boolean) {
-    return this.send<Purchase>('PATCH', `/purchases/${id}`, body, { force });
-  }
-
-  me() { return this.get<{ id: number; email: string }>('/auth/me'); }
-  changePassword(body: object) { return this.send<{ access_token: string }>('POST', '/auth/change-password', body); }
-  logoutAll() { return this.send<void>('POST', '/auth/logout-all'); }
-  
-  importExcel(file: File) {
-    const body = new FormData();
-    body.append('file', file);
-    return firstValueFrom(this.http.post<ImportSummary>(`${API_URL}/import/excel`, body));
-  }
-
+  // Exportar e importar
   async download(path: string, filename: string): Promise<void> {
     const blob = await firstValueFrom(this.http.get(`${API_URL}${path}`, { responseType: 'blob' }));
     const url = URL.createObjectURL(blob);
@@ -103,5 +153,11 @@ export class Api {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-  }  
+  }
+
+  importExcel(file: File) {
+    const body = new FormData();
+    body.append('file', file);
+    return firstValueFrom(this.http.post<ImportSummary>(`${API_URL}/import/excel`, body));
+  }
 }

@@ -1,5 +1,9 @@
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -14,15 +18,13 @@ from app.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-
-class RegisterIn(BaseModel):
-    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+$", max_length=254)
-    password: str = Field(min_length=10, max_length=128)
-
-
 class ChangePasswordIn(BaseModel):
     current_password: str
     new_password: str = Field(min_length=10, max_length=128)
+
+
+class GoogleIn(BaseModel):
+    credential: str
 
 
 class TokenOut(BaseModel):
@@ -34,31 +36,6 @@ class TokenOut(BaseModel):
 def registration_status():
     """Público: le dice al frontend si debe mostrar la pantalla de registro."""
     return {"enabled": settings.allow_registration}
-
-
-@router.post("/register", status_code=201)
-def register(data: RegisterIn, request: Request, db: Session = Depends(get_db)):
-    if not settings.allow_registration:
-        raise HTTPException(status_code=403, detail="Registration is disabled")
-    # Máximo 5 registros por IP cada 15 minutos, para que nadie llene la base de cuentas.
-    ip_key = f"register-ip:{request.client.host if request.client else 'unknown'}"
-    wait = seconds_until_allowed(ip_key)
-    if wait:
-        raise HTTPException(
-            status_code=429,
-            detail=f"Demasiados intentos. Intenta de nuevo en {wait // 60 + 1} minutos.",
-            headers={"Retry-After": str(wait)},
-        )
-    record_failure(ip_key)
-    user = User(email=data.email.lower(), password_hash=hash_password(data.password))
-    db.add(user)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="That email is already registered")
-    return {"id": user.id, "email": user.email}
-
 
 @router.post("/login", response_model=TokenOut)
 def login(
@@ -88,6 +65,33 @@ def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
     reset(email_key)
+    return TokenOut(access_token=create_access_token(user.id, user.token_version))
+
+
+@router.post("/google", response_model=TokenOut)
+def google_login(data: GoogleIn, db: Session = Depends(get_db)):
+    if not settings.google_client_id:
+        raise HTTPException(status_code=503, detail="Google login no configurado")
+    try:
+        info = id_token.verify_oauth2_token(
+            data.credential, google_requests.Request(), settings.google_client_id
+        )
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Token de Google inválido")
+    if not info.get("email_verified"):
+        raise HTTPException(status_code=403, detail="Tu correo de Google no está verificado")
+
+    email = info["email"].lower()
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        # Solo se crean cuentas nuevas por Google si el registro está abierto.
+        if not settings.allow_registration:
+            raise HTTPException(status_code=403, detail="Esta cuenta no está habilitada")
+        # Contraseña aleatoria que nadie conoce: la cuenta entra solo por Google.
+        user = User(email=email, password_hash=hash_password(secrets.token_urlsafe(32)))
+        db.add(user)
+        db.commit()
+        db.refresh(user)
     return TokenOut(access_token=create_access_token(user.id, user.token_version))
 
 

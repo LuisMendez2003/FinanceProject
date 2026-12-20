@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:4200"
     allow_registration: bool = True
     docs_enabled: bool = True    
+    google_client_id: str = ""
 
     model_config = SettingsConfigDict(env_file=".env")
 

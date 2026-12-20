@@ -7,6 +7,10 @@ import { API_URL } from './api.config';
 const TOKEN_KEY = 'finance.token';
 const EMAIL_KEY = 'finance.email';
 
+interface TokenResponse {
+  access_token: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -22,12 +26,11 @@ export class AuthService {
   async login(email: string, password: string, remember = true): Promise<void> {
     const body = new URLSearchParams({ username: email, password });
     const res = await firstValueFrom(
-      this.http.post<{ access_token: string }>(`${API_URL}/auth/login`, body.toString(), {
+      this.http.post<TokenResponse>(`${API_URL}/auth/login`, body.toString(), {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       }),
     );
-    localStorage.setItem(TOKEN_KEY, res.access_token);
-    this._token.set(res.access_token);
+    this.setToken(res.access_token);
     if (remember) {
       localStorage.setItem(EMAIL_KEY, email);
       this._rememberedEmail.set(email);
@@ -36,18 +39,28 @@ export class AuthService {
     }
   }
 
-  async register(email: string, password: string): Promise<void> {
-    await firstValueFrom(this.http.post(`${API_URL}/auth/register`, { email, password }));
+  async loginWithGoogle(credential: string): Promise<void> {
+    const res = await firstValueFrom(
+      this.http.post<TokenResponse>(`${API_URL}/auth/google`, { credential }),
+    );
+    this.setToken(res.access_token);
   }
 
   /** Si el backend tiene el registro abierto (ALLOW_REGISTRATION). Ante cualquier error, asume que no. */
   async registrationEnabled(): Promise<boolean> {
     try {
-      const res = await firstValueFrom(this.http.get<{ enabled: boolean }>(`${API_URL}/auth/registration`));
+      const res = await firstValueFrom(
+        this.http.get<{ enabled: boolean }>(`${API_URL}/auth/registration`),
+      );
       return res.enabled === true;
     } catch {
       return false;
     }
+  }
+
+  setToken(token: string): void {
+    localStorage.setItem(TOKEN_KEY, token);
+    this._token.set(token);
   }
 
   logout(): void {
@@ -60,9 +73,4 @@ export class AuthService {
     localStorage.removeItem(EMAIL_KEY);
     this._rememberedEmail.set(null);
   }
-
-  setToken(token: string): void {
-    localStorage.setItem(TOKEN_KEY, token);
-    this._token.set(token);
-  }  
 }
